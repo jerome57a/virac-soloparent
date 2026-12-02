@@ -357,7 +357,7 @@ class StaffController extends Controller
                     return ['release' => $retryError];
                 }
                 set_sms_notice(SMSService::outcomeNotice($retryResult, 'Retry of the ID release SMS'));
-                $back .= '#id-release';
+                // No anchor: the page opens the next step itself (the guide), which is the handover once the release is scheduled.
                 break;
             case 'confirm_id_release':
                 if ($post('confirm_handover') !== '1') {
@@ -393,7 +393,7 @@ class StaffController extends Controller
                 flash($scheduled . '. The Solo Parent can keep that date or pick another one.');
                 // Tell staff what really happened to the text (sent, failed or not sent), with a Retry button when it failed.
                 set_sms_notice(SMSService::outcomeNotice($smsResult ?? ['status' => 'FAILED', 'error' => 'no SMS result was recorded'], $scheduled));
-                $back .= '#invitation';
+                // No anchor: the page goes on to the next step by itself (approve or reject).
                 break;
             // Interviews: staff schedule a date (the case above) and the applicant may keep it or pick another (InterviewBookingService).
             case 'retry_interview_sms':
@@ -427,7 +427,7 @@ class StaffController extends Controller
                 if ($error) {
                     return ['interview' => $error];
                 }
-                $back .= '#interview';
+                // No anchor: the page goes on to the next step by itself (approve or reject).
                 break;
             case 'save_verification':
                 $rows = [];
@@ -480,7 +480,10 @@ class StaffController extends Controller
                     return ['status' => $error];
                 }
                 flash('Application is now ' . $status . '. The Solo Parent was notified.');
-                $back .= '#decision';
+                // Approved goes straight to ID release (its popup opens there); rejected shows that nothing more is needed; a correction request shows the documents.
+                if ($status === 'Approved') {
+                    $back .= '#id-release';
+                }
         }
         $this->redirectTo($back);
         return [];

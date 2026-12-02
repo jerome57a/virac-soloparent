@@ -56,7 +56,7 @@ $welcomeText = !empty($isFirstLogin) ? 'Welcome' : 'Welcome back';
               <li class="fix-alert-item">
                 <div class="fix-alert-text">
                   <strong><?= e($fix['label']) ?></strong>
-                  <?php if (count(array_unique(array_column($documentsToFix, 'application_id'))) > 1): ?><span class="fix-alert-ref"><?= e($fix['reference_no']) ?></span><?php endif; ?>
+                  <?php if (count(array_unique(array_column($documentsToFix, 'application_id'))) > 1): ?><span class="fix-alert-ref" translate="no"><?= e($fix['reference_no']) ?></span><?php endif; ?>
                   <span class="fix-alert-reason"><?= $fix['remarks'] !== '' ? e(mb_strimwidth($fix['remarks'], 0, 140, '…')) : 'MSWDO asked for a clearer or correct file.' ?></span>
                 </div>
                 <a class="btn-navy fix-alert-btn" href="?section=documents#doc-<?= (int) $fix['application_id'] ?>-<?= e(preg_replace('/[^a-z0-9_-]/i', '', $fix['doc_key'])) ?>">Upload new file</a>
@@ -159,7 +159,7 @@ $welcomeText = !empty($isFirstLogin) ? 'Welcome' : 'Welcome back';
               <?php $apptDay = date('Y-m-d', strtotime($upcomingAppointment['interview_at'])); $apptIn = (int) round((strtotime($apptDay) - strtotime(date('Y-m-d'))) / 86400); ?>
               <div><div class="dash-home-date-label"><?= e(date('l, F j, Y', strtotime($upcomingAppointment['interview_at']))) ?> <span class="dash-home-when"><?= $apptIn <= 0 ? 'Today' : ($apptIn === 1 ? 'Tomorrow' : 'In ' . $apptIn . ' days') ?></span></div><?php if (!interview_is_date_only($upcomingAppointment, 'interview_date_only') || date('His', strtotime($upcomingAppointment['interview_at'])) !== '000000'): ?><div class="dash-home-time"><?= e(date('g:i A', strtotime($upcomingAppointment['interview_at']))) ?></div><?php else: ?><div class="dash-home-note">Come any time, 7:00 AM to 5:00 PM</div><?php endif; ?></div>
             </div>
-            <dl class="dash-home-details"><div><dt data-i18n>Location</dt><dd><?= e($upcomingAppointment['interview_location'] ?: 'Contact MSWDO for the location') ?></dd></div><div><dt data-i18n>Application</dt><dd><?= e($upcomingAppointment['reference_no']) ?></dd></div></dl>
+            <dl class="dash-home-details"><div><dt data-i18n>Location</dt><dd><?= e($upcomingAppointment['interview_location'] ?: 'Contact MSWDO for the location') ?></dd></div><div><dt data-i18n>Application</dt><dd class="ref-no" translate="no"><?= e($upcomingAppointment['reference_no']) ?></dd></div></dl>
             <?php $preparationItems = $upcomingRequirements ?? []; require APP_ROOT . '/views/partials/requirements-preparation.php'; ?>
             <a href="?section=appointment" class="btn-outline text-decoration-none dash-card-link"><?= !empty($staffScheduled) ? 'View or change date' : 'View Appointment' ?></a>
           <?php elseif ($canBookAppointment && !empty($bookingOpen)): ?>

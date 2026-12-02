@@ -33,7 +33,7 @@
       <?php endif; ?>
     </div>
     <div class="review-grid mt-2">
-      <div class="review-row"><div class="k" data-i18n>Reference</div><div class="v" data-i18n><?= e($renewalSource['reference_no']) ?><?= $renewalSource['type'] === 'renewal' ? ' (renewal)' : '' ?></div></div>
+      <div class="review-row"><div class="k" data-i18n>Reference</div><div class="v ref-no" translate="no"><?= e($renewalSource['reference_no']) ?><?= $renewalSource['type'] === 'renewal' ? ' (renewal)' : '' ?></div></div>
       <div class="review-row"><div class="k" data-i18n>Issued to</div><div class="v"><?= e($renewalSource['full_name']) ?></div></div>
       <div class="review-row"><div class="k" data-i18n>Category</div><div class="v"><?= e($renewalSource['category_name']) ?></div></div>
       <div class="review-row"><div class="k" data-i18n>Expires</div><div class="v"><?= $w['expiresAt'] ? e(format_date_long($w['expiresAt'])) : 'Not recorded' ?></div></div>

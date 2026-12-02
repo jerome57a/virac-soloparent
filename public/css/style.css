@@ -1371,3 +1371,6 @@ a.status-pill:hover { filter: brightness(.96); }
 /* Report and audit-log filter pills (previously inline colours that ignored the theme). */
 .filter-pill { background: #eef1f5; color: var(--ink); }
 .filter-pill.is-active { background: var(--navy); color: #fff; }
+
+/* Reference numbers (VSP-...) look the same on every Solo Parent screen: body font, lining numerals, even width, never translated. */
+.ref-no, .applicant-id-reference, .fix-alert-ref, .ot-ref strong, .dash-home-details dd.ref-no, .review-row .v.ref-no { font-family: var(--font-body); font-variant-numeric: lining-nums tabular-nums; font-feature-settings: "lnum" 1, "tnum" 1; letter-spacing: .02em; }

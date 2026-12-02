@@ -23,7 +23,7 @@
             <span>
               <strong><?= e($x['full_name']) ?></strong>
               <span class="small text-muted">· expired <?= e(date('M j, Y', strtotime((string) $x['id_expires_at']))) ?> · <?= e($x['mobile']) ?></span>
-              · <a href="<?= application_url($staff, (int) $x['id']) ?>"><?= e($x['reference_no']) ?></a>
+              · <a href="<?= application_url($staff, (int) $x['id']) ?>" class="ref-no" translate="no"><?= e($x['reference_no']) ?></a>
               <form method="post" class="d-inline ms-2" onsubmit="return confirm('Send the ID expiry SMS to this Solo Parent now?');">
                 <?= csrf_field() ?>
                 <input type="hidden" name="form_action" value="send_expiry_sms">
@@ -48,7 +48,7 @@
             <span>
               <strong><?= e(sms_kind_label($r['template_key'])) ?></strong>
               <span class="small text-muted">· <?= e(date('M j, g:i A', strtotime((string) $r['sent_at']))) ?><?= (int) $r['attempts'] > 1 ? ' · attempt ' . (int) $r['attempts'] : '' ?></span>
-              · <a href="<?= application_url($staff, (int) $r['application_id']) ?>"><?= e($r['reference_no'] ?: 'Application #' . (int) $r['application_id']) ?></a>
+              · <a href="<?= application_url($staff, (int) $r['application_id']) ?>" class="ref-no" translate="no"><?= e($r['reference_no'] ?: 'Application #' . (int) $r['application_id']) ?></a>
               <?php if ($r['error']): $help = SMSService::failureHelp($r['error']); ?><br><span class="small" style="color:var(--ac-fail)"><b>Cause:</b> <?= e($help['cause']) ?> <b>What to do:</b> <?= e($help['action']) ?><br>Details: <?= e($r['error']) ?></span><?php endif; ?>
               <?php if ($r['can_retry']): ?>
                 <form method="post" class="d-inline ms-2">

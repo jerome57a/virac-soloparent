@@ -44,7 +44,7 @@ $listPage = base_url($staff['role'] === 'admin' ? 'admin/appointments.php' : 'st
       <div class="ot-case is-info"><b><?= count($office['matches']) ?> applications match "<?= e($office['query']) ?>"</b><p data-i18n>Choose the Solo Parent to open.</p>
         <ul class="ot-pick">
           <?php foreach ($office['matches'] as $m): ?>
-            <li><a href="<?= e(application_url($staff, (int) $m['id'])) ?>"><b translate="no"><?= e($m['reference_no']) ?></b> · <?= e($m['full_name']) ?> <small><?= e($m['status']) ?><?= $m['type'] === 'renewal' ? ' · Renewal' : '' ?></small></a></li>
+            <li><a href="<?= e(application_url($staff, (int) $m['id'])) ?>"><b class="ref-no" translate="no"><?= e($m['reference_no']) ?></b> · <?= e($m['full_name']) ?> <small><?= e($m['status']) ?><?= $m['type'] === 'renewal' ? ' · Renewal' : '' ?></small></a></li>
           <?php endforeach; ?>
         </ul>
       </div>

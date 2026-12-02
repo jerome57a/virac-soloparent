@@ -135,7 +135,7 @@ $empty = function (string $text): void { ?>
     <?php foreach ($awaitingSchedule as $waiting): $why = $waiting['appointment_status'] === 'MISSED' ? 'Missed the last appointment · replacement needed' : ($waiting['appointment_status'] === 'CANCELLED' ? 'Cancelled appointment · replacement needed' : 'No interview date yet'); ?>
       <div class="ap-row">
         <span class="ap-when"><b>—</b><small data-i18n>no date</small></span>
-        <a class="ap-who" href="<?= e(application_url($staff, (int) $waiting['id']) . '#schedule-interview') ?>"><b><span translate="no"><?= e($waiting['reference_no']) ?></span> · <?= e($waiting['full_name']) ?></b><small data-i18n><?= e($why) ?></small></a>
+        <a class="ap-who" href="<?= e(application_url($staff, (int) $waiting['id']) . '#schedule-interview') ?>"><b><span class="ref-no" translate="no"><?= e($waiting['reference_no']) ?></span> · <?= e($waiting['full_name']) ?></b><small data-i18n><?= e($why) ?></small></a>
         <div class="ap-acts"><a href="<?= e(application_url($staff, (int) $waiting['id']) . '#schedule-interview') ?>" class="btn-navy ap-btn" data-i18n>Schedule date</a></div>
       </div>
     <?php endforeach; ?>
@@ -148,7 +148,7 @@ $empty = function (string $text): void { ?>
     <?php foreach ($waitingForDate as $waiting): ?>
       <div class="ap-row">
         <span class="ap-when"><b><?= e(date('M j', strtotime($waiting['opened_at']))) ?></b><small data-i18n>invited</small></span>
-        <a class="ap-who" href="<?= e(application_url($staff, (int) $waiting['id']) . '#schedule-interview') ?>"><b><span translate="no"><?= e($waiting['reference_no']) ?></span> · <?= e($waiting['full_name']) ?></b><small>Invited <?= e(date('M j, Y g:i A', strtotime($waiting['opened_at']))) ?><?= (int) $waiting['reschedules_used'] > 0 ? ' · rescheduling' : '' ?></small></a>
+        <a class="ap-who" href="<?= e(application_url($staff, (int) $waiting['id']) . '#schedule-interview') ?>"><b><span class="ref-no" translate="no"><?= e($waiting['reference_no']) ?></span> · <?= e($waiting['full_name']) ?></b><small>Invited <?= e(date('M j, Y g:i A', strtotime($waiting['opened_at']))) ?><?= (int) $waiting['reschedules_used'] > 0 ? ' · rescheduling' : '' ?></small></a>
         <div class="ap-acts"><a href="<?= e(application_url($staff, (int) $waiting['id']) . '#schedule-interview') ?>" class="btn-outline ap-btn" data-i18n>Schedule for them</a></div>
       </div>
     <?php endforeach; ?>
@@ -172,7 +172,7 @@ $empty = function (string $text): void { ?>
     <?php foreach ($overdueReleases as $r): $t = strtotime($r['scheduled_at']); ?>
       <div class="ap-row">
         <span class="ap-when"><b><?= e(date('M j', $t)) ?></b><small><?= e(date('D', $t)) ?></small></span>
-        <a class="ap-who" href="<?= application_url($staff, (int) $r['application_id']) ?>"><b><span translate="no"><?= e($r['reference_no']) ?></span> · <?= e($r['full_name']) ?></b><small>Was <?= e(date('M j, Y g:i A', $t)) ?> · <?= e($r['location']) ?></small></a>
+        <a class="ap-who" href="<?= application_url($staff, (int) $r['application_id']) ?>"><b><span class="ref-no" translate="no"><?= e($r['reference_no']) ?></span> · <?= e($r['full_name']) ?></b><small>Was <?= e(date('M j, Y g:i A', $t)) ?> · <?= e($r['location']) ?></small></a>
         <div class="ap-acts"><a href="<?= application_url($staff, (int) $r['application_id']) ?>" class="btn-outline ap-btn" data-i18n><?= $canManage ? 'Confirm release' : 'Open' ?></a></div>
       </div>
     <?php endforeach; ?>

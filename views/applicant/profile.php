@@ -182,6 +182,8 @@ $missing = array_keys(array_filter(['birthdate' => 1, 'sex' => 1, 'civil_status'
           <?php if ($profileSuccess): ?><div class="info-box mb-3" role="status" data-i18n><?= e($profileSuccess) ?></div><?php endif; ?>
         <?php endif; ?>
         <form method="post" action="<?= e(base_url('applicant/dashboard.php?section=profile')) ?>#password" class="profile-password-form">
+          <?= csrf_field() ?>
+          <input type="hidden" name="action" value="change_password">
           <label class="field-label"><span data-i18n>Current password</span><input class="form-control" type="password" name="current_password" aria-label="Current password" placeholder="Current password" autocomplete="current-password" required data-i18n-attrs="aria-label placeholder"></label>
           <label class="field-label"><span data-i18n>New password</span><input class="form-control" type="password" name="new_password" aria-label="New password" placeholder="New password" minlength="<?= PASSWORD_MIN_LENGTH ?>" autocomplete="new-password" required data-i18n-attrs="aria-label placeholder"></label>
           <label class="field-label"><span data-i18n>Confirm new password</span><input class="form-control" type="password" name="new_password_confirm" aria-label="Confirm new password" placeholder="Confirm new password" minlength="<?= PASSWORD_MIN_LENGTH ?>" autocomplete="new-password" required data-i18n-attrs="aria-label placeholder"></label>

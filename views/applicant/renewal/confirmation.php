@@ -23,7 +23,7 @@ $fmt = fn(?string $d) => $d ? format_date_long($d) : '—';
       <?php else: ?><span class="status-pill" style="background:#f1f1f1;color:#555" data-i18n>Not open yet</span><?php endif; ?>
     </div>
     <div class="review-grid">
-      <div class="review-row"><div class="k" data-i18n>Reference</div><div class="v"><?= e($renewalSource['reference_no']) ?></div></div>
+      <div class="review-row"><div class="k" data-i18n>Reference</div><div class="v ref-no" translate="no"><?= e($renewalSource['reference_no']) ?></div></div>
       <div class="review-row"><div class="k" data-i18n>Name</div><div class="v"><?= e($renewalSource['full_name']) ?></div></div>
       <div class="review-row"><div class="k" data-i18n>Category</div><div class="v"><?= e($renewalSource['category_name']) ?></div></div>
       <div class="review-row"><div class="k" data-i18n>ID expires</div><div class="v"><b><?= e($fmt($w['expiresAt'])) ?></b></div></div>

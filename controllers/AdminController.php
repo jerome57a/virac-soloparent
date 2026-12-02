@@ -201,6 +201,12 @@ class AdminController extends Controller
                 'unlock' => $service->unlock($this->admin, $target),
                 'confirm_mobile' => $service->confirmMobile($this->admin, $target),
                 default => ['Unknown action.', ''],
+            // Post, redirect, get: a refresh must never repeat the action. Above all Reset Access, which would silently issue a
+            // NEW temporary password and so make the one already given to the Solo Parent stop working. A failure is shown in place.
+            if ($error === '') {
+                flash($success);
+                $this->redirectTo('admin/user_edit.php?id=' . (int) $target['id']);
+            }
             };
             $target = $service->find((int) $target['id']);
         }
