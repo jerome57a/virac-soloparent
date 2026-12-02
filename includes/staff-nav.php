@@ -87,7 +87,7 @@ function staff_nav_groups(array $staff, int $unreadNotifications = 0): array
         if (can($staff, 'admin.dashboard')) {
             $groups[] = ['label' => 'Manage', 'items' => [
                 $item('users', 'User Management', base_url('admin/users.php'), ['admin/users.php', 'admin/user_edit.php']),
-                $item('adminsms', 'SMS Management', base_url('admin/sms.php'), ['admin/sms.php', 'admin/expiry_sms.php'], 0, '#b3261e', null, false),
+                $item('adminsms', 'SMS Management', base_url('admin/sms.php'), ['admin/sms.php', 'admin/expiry_sms.php', 'admin/undelivered_sms.php'], 0, '#b3261e', null, false),
                 $item('settings', 'System Settings', base_url('admin/settings.php'), ['admin/settings.php', 'admin/requirements.php']),
             ]];
             $groups[] = ['label' => 'Security', 'items' => [

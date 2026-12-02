@@ -13,6 +13,7 @@ $adminHelp = [
   'requirements.php' => 'Choose the documents a Solo Parent must upload. Changes apply to new applications.',
   'audit_log.php' => 'Find who did what and when. Records here are permanent and cannot be edited.',
   'eligibility_logs.php' => 'See the results of the eligibility check that people ran before applying.',
+  'undelivered_sms.php' => 'Texts that did not go out, usually because the internet was down. When it is back, press Retry all. Only administrators can do this.',
   'expiry_sms.php' => 'Solo Parents whose ID expired without the expiry text. MSWDO staff can send it from Failed Texts.',
   'notifications.php' => 'Updates for the administrator appear here. Open one to go to the page it is about.',
   'reports.php' => 'Pick a report, set the filters, then print or download the results.',

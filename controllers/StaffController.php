@@ -86,6 +86,10 @@ class StaffController extends Controller
         'resent' => 'Re-uploaded documents',
         'interview' => 'Set the interview date',
         'release_date' => 'Set the ID release date',
+        'interview_booked' => 'Interview scheduled',
+        'handover' => 'Handover ID',
+        'release_scheduled' => 'ID release scheduled',
+        'renewals' => 'Renewals',
     ];
 
     /** @return array<string, array{rows: array, total: int}> $limit rows of each list (the total is always the full count) */
@@ -104,6 +108,10 @@ class StaffController extends Controller
             'resent' => ['rows' => array_slice($resent, 0, $limit), 'total' => count($resent)],
             'interview' => ['rows' => array_slice($toSchedule, 0, $limit), 'total' => count($toSchedule)],
             'release_date' => $applications->dashboardList('release_date', $limit),
+            'interview_booked' => $applications->dashboardList('interview_booked', $limit),
+            'handover' => $applications->dashboardList('handover', $limit),
+            'release_scheduled' => $applications->dashboardList('release_scheduled', $limit),
+            'renewals' => $applications->dashboardList('renewals', $limit),
         ];
     }
 
@@ -343,7 +351,7 @@ class StaffController extends Controller
                 if ($error) {
                     return ['release' => $error];
                 }
-                $back .= '#id-release';
+                // No anchor: the page opens the next step itself (the guide), which is the handover once the release is scheduled.
                 break;
             case 'retry_id_release_sms':
                 $releaseService = new IdReleaseService($this->pdo);
@@ -357,7 +365,7 @@ class StaffController extends Controller
                     return ['release' => $retryError];
                 }
                 set_sms_notice(SMSService::outcomeNotice($retryResult, 'Retry of the ID release SMS'));
-                // No anchor: the page opens the next step itself (the guide), which is the handover once the release is scheduled.
+                $back .= '#id-release';
                 break;
             case 'confirm_id_release':
                 if ($post('confirm_handover') !== '1') {

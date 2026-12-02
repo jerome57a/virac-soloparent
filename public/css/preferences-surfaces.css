@@ -226,10 +226,12 @@ html[data-theme="dark"] .nav-drawer-link.active { border-color: var(--border) !i
 html[data-theme="dark"] .nav-drawer-logout:hover { border-color: var(--border) !important; }
 html[data-theme="dark"] .staff-application-review :is(.btn-navy, .btn-outline, .btn-red) { border: 1px solid var(--border) !important; }
 html[data-theme="dark"] .staff-application-review .btn-outline { background: var(--theme-card) !important; color: var(--ink) !important; }
-html[data-theme="dark"] .staff-application-review .review-button-success { background: var(--theme-card) !important; border-color: var(--border) !important; color: var(--ink) !important; }
-html[data-theme="dark"] .staff-application-review .review-button-success:hover:not(:disabled) { background: var(--theme-card) !important; color: var(--ink) !important; }
-html[data-theme="dark"] .staff-application-review .review-button-danger { background: var(--theme-card) !important; border-color: var(--border) !important; color: var(--ink) !important; }
-html[data-theme="dark"] .staff-application-review .review-button-danger:hover:not(:disabled) { background: var(--theme-card) !important; color: var(--ink) !important; }
+/* Approve and Reject keep their own colours in the dark theme (green and red), so they never look empty against the card. */
+html[data-theme="dark"] .staff-application-review .review-button-success { background: #2a7a4d !important; border-color: #4fae7b !important; color: #fff !important; }
+html[data-theme="dark"] .staff-application-review .review-button-success:hover:not(:disabled) { background: #339160 !important; border-color: #6cc596 !important; color: #fff !important; }
+html[data-theme="dark"] .staff-application-review .review-button-danger { background: #4a2326 !important; border-color: #e0787d !important; color: #ffd2d4 !important; }
+html[data-theme="dark"] .staff-application-review .review-button-danger:hover:not(:disabled) { background: #62292d !important; border-color: #f09a9e !important; color: #fff !important; }
+html[data-theme="dark"] .staff-application-review :is(.review-button-success, .review-button-danger):focus-visible { outline: 3px solid #9db8e8; outline-offset: 2px; }
 html[data-theme="dark"] .staff-application-review .review-button-correction { background: var(--theme-card) !important; color: var(--ink) !important; }
 html[data-theme="dark"] .staff-application-review .review-button-correction:hover:not(:disabled) { background: var(--theme-card) !important; color: var(--ink) !important; }
 html[data-theme="dark"] .staff-application-review [role="group"] { border: 1px solid var(--border) !important; background: var(--theme-card) !important; }

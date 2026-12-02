@@ -60,6 +60,8 @@ window.ViracTranslations = Object.fromEntries([
   ['Apply for Solo Parent ID', 'Mag-apply para sa Solo Parent ID'], ['Apply Online', 'Mag-apply Online'],
   ['Apply online', 'Mag-apply online'], ['Continue Application', 'Ipagpatuloy ang Aplikasyon'],
   ['Track Application', 'Subaybayan ang Aplikasyon'], ['Check Status', 'Suriin ang Katayuan'],
+  ['Renewals', 'Mga renewal'],
+  ['Scheduled and waiting', 'Naka-iskedyul at naghihintay'], ['Interview scheduled', 'May iskedyul ng interview'], ['Handover ID', 'Ibigay ang ID'], ['ID release scheduled', 'Naka-iskedyul ang pagkuha ng ID'],
   ['Application Status', 'Katayuan ng Aplikasyon'], ['Required Documents', 'Mga Kinakailangang Dokumento'],
   ['Documents', 'Mga Dokumento'], ['My Documents', 'Aking Mga Dokumento'],
   ['Appointments', 'Mga Appointment'], ['My Appointments', 'Aking Mga Appointment'],

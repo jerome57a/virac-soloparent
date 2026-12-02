@@ -211,9 +211,10 @@ class SMSService
     /**
      * Retries a FAILED message (administrators, from the SMS log). Only
      * possible while attempts remain and the message wasn't masked. Returns
-     * [error or null, result].
+     * [error or null, result]. $freeWhenOffline (the administrator's Retry all): an attempt that failed because there is no internet
+     * never reached the SMS service, so it is not counted against the retry limit.
      */
-    public function retry(int $logId): array
+    public function retry(int $logId, bool $freeWhenOffline = false): array
     {
         $stmt = $this->pdo->prepare('SELECT * FROM sms_logs WHERE id = ?');
         $stmt->execute([$logId]);
@@ -251,7 +252,11 @@ class SMSService
             : ($blocked !== null
                 ? ['ok' => false, 'provider_status' => 'blocked', 'message_id' => null, 'error' => $blocked]
                 : $this->dispatch($provider, $number, (string) $log['message']));
-        return [null, $this->record($logId, $result, $provider === 'test')];
+        $recorded = $this->record($logId, $result, $provider === 'test');
+        if ($freeWhenOffline && $recorded['status'] === 'FAILED' && self::failureHelp($recorded['error'])['kind'] === 'no-internet') {
+            $this->pdo->prepare('UPDATE sms_logs SET attempts = GREATEST(1, attempts - 1) WHERE id = ?')->execute([$logId]);
+        }
+        return [null, $recorded];
     }
 
     /**

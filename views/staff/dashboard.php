@@ -24,6 +24,13 @@ $lists = [
     'interview' => ['Set the interview date', base_url('staff/work.php?list=interview'), 'calendar-plus'],
     'release_date' => ['Set the ID release date', base_url('staff/work.php?list=release_date'), 'id-card'],
 ];
+// Already scheduled or waiting for a decision: follow-up lists (same tiles, own row).
+$followLists = [
+    'interview_booked' => ['Interview scheduled', base_url('staff/work.php?list=interview_booked'), 'calendar-check'],
+    'handover' => ['Handover ID', base_url('staff/work.php?list=handover'), 'package-check'],
+    'release_scheduled' => ['ID release scheduled', base_url('staff/work.php?list=release_scheduled'), 'calendar-check'],
+    'renewals' => ['Renewals', base_url('staff/work.php?list=renewals'), 'rotate-cw'],
+];
 $office = $office ?? ['board' => ['expected' => [], 'done' => []], 'query' => null, 'matches' => []];
 $query = (string) ($office['query'] ?? '');
 $matches = $office['matches'] ?? [];
@@ -74,6 +81,17 @@ $matches = $office['matches'] ?? [];
 
   <div class="wt-grid">
     <?php foreach ($lists as $key => [$title, $href, $icon]): $total = (int) ($work[$key]['total'] ?? 0); ?>
+      <a class="wt-tile<?= $total > 0 ? ' has' : '' ?>" href="<?= e($href) ?>">
+        <span class="wt-top"><span class="wt-chip"><?= ui_icon($icon, 24) ?></span><?= ui_icon('chevron-right', 20) ?></span>
+        <span class="wt-n"><?= $total ?></span>
+        <span class="wt-t" data-i18n><?= e($title) ?></span>
+      </a>
+    <?php endforeach; ?>
+  </div>
+
+  <h2 class="wt-group-title" data-i18n>Scheduled and waiting</h2>
+  <div class="wt-grid wt-grid-follow">
+    <?php foreach ($followLists as $key => [$title, $href, $icon]): $total = (int) ($work[$key]['total'] ?? 0); ?>
       <a class="wt-tile<?= $total > 0 ? ' has' : '' ?>" href="<?= e($href) ?>">
         <span class="wt-top"><span class="wt-chip"><?= ui_icon($icon, 24) ?></span><?= ui_icon('chevron-right', 20) ?></span>
         <span class="wt-n"><?= $total ?></span>

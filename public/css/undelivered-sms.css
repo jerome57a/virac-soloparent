@@ -1,0 +1,59 @@
+/* Administrator: Texts not delivered (views/admin/undelivered_sms/index.php). Colours come from the shared theme tokens, so light and dark follow the preference. */
+.ud-hero { display: flex; align-items: center; gap: 16px; background: var(--theme-card, var(--surface, #fff)); border: 1px solid var(--border); border-top: 4px solid var(--navy, #1b3a6b); border-radius: 16px; padding: 18px 20px; margin-bottom: 18px; box-shadow: 0 1px 2px rgba(16,32,58,.05), 0 4px 14px rgba(16,32,58,.05); }
+.ud-chip { width: 52px; height: 52px; flex: none; border-radius: 14px; display: grid; place-items: center; background: #dff3e6; color: #1c7a3f; }
+.ud-chip.has { background: #fde8e8; color: #a51c1c; }
+.ud-hero-text { flex: 1; min-width: 0; }
+.ud-hero h2 { margin: 0 0 4px; font-family: var(--font-body); font-size: 19px; font-weight: 700; color: var(--ink); }
+.ud-hero p { margin: 0; color: var(--muted); font-size: 14.5px; }
+.ud-note { display: flex; gap: 6px; align-items: center; margin-top: 8px !important; color: var(--ink) !important; }
+.ud-hero-action { display: grid; gap: 4px; justify-items: center; flex: none; margin: 0; }
+.ud-hero-action small { color: var(--muted); font-size: 12px; }
+.ud-retry-all { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 24px; border: 0; border-radius: 12px; background: #24508f; color: #fff; font-weight: 700; font-size: 16px; cursor: pointer; }
+.ud-retry-all:hover { filter: brightness(1.08); }
+.ud-retry-all:focus-visible { outline: 3px solid var(--link-blue, #1a56c4); outline-offset: 2px; }
+.ud-group { margin-bottom: 18px; }
+.ud-group-head { display: flex; align-items: center; gap: 10px; }
+.ud-group-head h3 { margin: 0; font-family: var(--font-body); font-size: 15px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--ink); }
+.ud-count { min-width: 28px; text-align: center; font-weight: 700; font-size: 13px; padding: 2px 10px; border-radius: 999px; background: var(--navy, #1b3a6b); color: #fff; }
+.ud-stale .ud-count, .ud-staff .ud-count { background: var(--border); color: var(--ink); }
+.ud-limit .ud-count { background: #b45309; }
+.ud-help { margin: 4px 0 8px; color: var(--muted); font-size: 13.5px; }
+.ud-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ud-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--theme-card, var(--surface, #fff)); border: 1px solid var(--border); border-left: 4px solid #a51c1c; border-radius: 12px; }
+.ud-stale .ud-row, .ud-staff .ud-row { border-left-color: var(--border); }
+.ud-limit .ud-row { border-left-color: #b45309; }
+.ud-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.ud-who { color: var(--ink); overflow-wrap: anywhere; }
+.ud-ref { color: var(--muted); font-size: 13px; }
+.ud-what { color: var(--ink); font-size: 14px; }
+.ud-why { display: flex; gap: 6px; align-items: flex-start; color: var(--muted); font-size: 13px; }
+.ud-why svg { flex: none; margin-top: 2px; color: #a51c1c; }
+.ud-one { flex: none; margin: 0; }
+.ud-one.btn-outline, .ud-one .btn-outline { min-height: 40px; padding: 0 16px; }
+.ud-empty { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 34px 16px; border: 1px dashed var(--border); border-radius: 16px; color: var(--muted); }
+.ud-empty svg { color: #1c7a3f; }
+.ud-empty b { color: var(--ink); }
+.ud-foot { margin-top: 18px; color: var(--muted); font-size: 14px; }
+html[data-theme="dark"] .ud-chip { background: #1d4231; color: #9be0b5; }
+html[data-theme="dark"] .ud-chip.has { background: #4a2326; color: #f4b3b6; }
+html[data-theme="dark"] .ud-retry-all { background: #2f5aa6; }
+html[data-theme="dark"] .ud-why svg { color: #f4b3b6; }
+html[data-theme="dark"] .ud-row { border-left-color: #e0787d; }
+html[data-theme="dark"] .ud-limit .ud-row { border-left-color: #f0a06a; }
+html[data-theme="dark"] .ud-stale .ud-row, html[data-theme="dark"] .ud-staff .ud-row { border-left-color: var(--border); }
+html[data-theme="dark"] .ud-limit .ud-count { background: #8a4a12; }
+@media (max-width: 640px) {
+  .ud-hero { flex-wrap: wrap; padding: 16px; }
+  .ud-hero-action { width: 100%; }
+  .ud-retry-all { width: 100%; justify-content: center; }
+  .ud-row { flex-wrap: wrap; }
+  .ud-one { width: 100%; }
+  .ud-one .btn-outline, .ud-one.btn-outline { width: 100%; justify-content: center; text-align: center; }
+}
+
+/* "No longer useful" is folded: it can be long and nobody needs it day to day. */
+details.ud-group > summary { cursor: pointer; list-style: none; }
+details.ud-group > summary::-webkit-details-marker { display: none; }
+.ud-fold { margin-left: auto; color: var(--muted); display: inline-flex; transition: transform .15s; }
+details.ud-group[open] .ud-fold { transform: rotate(90deg); }
+details.ud-group > summary:focus-visible { outline: 3px solid var(--link-blue, #1a56c4); outline-offset: 3px; border-radius: 8px; }

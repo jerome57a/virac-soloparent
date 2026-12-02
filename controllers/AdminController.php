@@ -60,6 +60,7 @@ class AdminController extends Controller
             'auditStats' => $reports->auditStats(),
             'summary' => $reports->analyticsSummary(),
             'recentActivity' => (new AuditLog($this->pdo))->recent(8),
+            'undeliveredCount' => (function () { require_once __DIR__ . '/../services/SmsDeliveryService.php'; return (new SmsDeliveryService($this->pdo))->waitingCount(); })(),
             'expiryNotSentCount' => (function () { require_once __DIR__ . '/../services/RenewalService.php'; return count((new RenewalService($this->pdo))->expirySmsNotSent(30)); })(),
             'releaseOverdueCount' => (function () { require_once __DIR__ . '/../services/IdReleaseService.php'; return (new IdReleaseService($this->pdo))->overdueCount(); })(),
             'staleCount' => $this->staleApplicationCount(),
@@ -72,6 +73,40 @@ class AdminController extends Controller
     {
         return (new Application($this->pdo))->search(['waiting' => 7], 1, 1)['total'];
     }
+    /**
+     * admin/undelivered_sms.php: texts that did not reach the Solo Parent (the internet was down when they were sent). The administrator
+     * sends them again here, one by one or all at once (Retry all is for the administrator only, not for staff).
+     */
+    public function undeliveredSms(): void
+    {
+        $this->authorize($this->admin, 'sms.manage');
+        require_once __DIR__ . '/../services/SmsDeliveryService.php';
+        $delivery = new SmsDeliveryService($this->pdo);
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            csrf_require();
+            $action = is_string($_POST['action'] ?? null) ? $_POST['action'] : '';
+            if ($action === 'retry_all') {
+                $r = $delivery->retryAll();
+                $this->auditSystem('SMS Retry All', 'ready ' . $r['ready'] . ', sent ' . $r['sent'] . ', failed ' . $r['failed'] . ($r['stopped'] ? ', stopped: ' . $r['stopped'] : ''));
+                $text = $r['ready'] === 0 ? 'There was nothing ready to send.' : $r['sent'] . ' of ' . $r['ready'] . ' texts sent.' . ($r['failed'] > 0 ? ' ' . $r['failed'] . ' failed.' : '') . ($r['not_tried'] > 0 ? ' ' . $r['not_tried'] . ' not tried.' : '');
+                flash(trim($text . ' ' . ($r['stopped'] ?? '')));
+            } elseif ($action === 'retry_one') {
+                $logId = (int) ($_POST['log_id'] ?? 0);
+                [$error, $result] = (new SMSService($this->pdo))->retry($logId, true);
+                if ($error === null) {
+                    $this->auditSystem('SMS Retried', 'sms_logs #' . $logId . ' -> ' . $result['status']);
+                }
+                flash($error !== null ? $error : ($result['status'] === 'SENT' ? 'The text was sent.' : 'The text failed again: ' . SMSService::failureHelp($result['error'])['cause']));
+            }
+            $this->redirectTo('admin/undelivered_sms.php');
+        }
+        $this->page('Texts not delivered', 'undelivered_sms/index.php', [
+            'rows' => $delivery->undelivered(),
+            'flashMessage' => take_flash(),
+            'provider' => SMSService::provider(),
+        ]);
+    }
+
     /** admin/expiry_sms.php: IDs that expired in the last 30 days without their expiry SMS (read only; staff send it from Failed Texts). */
     public function expirySms(): void
     {
@@ -201,13 +236,13 @@ class AdminController extends Controller
                 'unlock' => $service->unlock($this->admin, $target),
                 'confirm_mobile' => $service->confirmMobile($this->admin, $target),
                 default => ['Unknown action.', ''],
+            };
             // Post, redirect, get: a refresh must never repeat the action. Above all Reset Access, which would silently issue a
             // NEW temporary password and so make the one already given to the Solo Parent stop working. A failure is shown in place.
             if ($error === '') {
                 flash($success);
                 $this->redirectTo('admin/user_edit.php?id=' . (int) $target['id']);
             }
-            };
             $target = $service->find((int) $target['id']);
         }
 

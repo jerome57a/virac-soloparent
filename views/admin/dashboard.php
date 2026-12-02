@@ -7,7 +7,7 @@ require_once __DIR__ . '/../../includes/icons.php';
  */
 $pending = (int) $stats['pendingNew'] + (int) $stats['pendingRenewals'];
 $attentionRows = [
-    ['Failed SMS', 'SMS that did not go through', (int) $stats['smsFailed'], base_url('admin/sms.php?status=failed'), 'message-square-warning', 'red'],
+    ['Texts not delivered', 'Retry them when the internet is back', (int) ($undeliveredCount ?? 0), base_url('admin/undelivered_sms.php'), 'message-square-warning', 'red'],
     ['Locked accounts', 'Waiting to be unlocked', (int) $userStats['locked'], base_url('admin/users.php?status=locked'), 'lock', 'amber'],
     ['ID expiry SMS not sent', 'Reminders still to send', (int) ($expiryNotSentCount ?? 0), base_url('admin/expiry_sms.php'), 'send', 'amber'],
     ['ID release date passed', 'Approved IDs still at the office', (int) ($releaseOverdueCount ?? 0), base_url('admin/applications.php?status=Approved'), 'id-card', 'amber'],

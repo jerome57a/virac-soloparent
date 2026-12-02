@@ -141,13 +141,33 @@ class Application extends Model
      */
     public function dashboardList(string $kind, int $limit = 5): array
     {
+        $inProgress = "a.status IN ('" . implode("','", self::IN_PROGRESS_STATUSES) . "')";
+        $when = 'NULL';
+        $order = 'a.submitted_at, a.id';
         if ($kind === 'release_date') {
             $from = "applications a LEFT JOIN id_release_schedules r ON r.application_id = a.id AND r.released_at IS NULL WHERE a.status = 'Approved' AND r.scheduled_at IS NULL";
+        } elseif ($kind === 'interview_booked') {
+            // Interview date set and the interview not recorded yet (the day itself and later stay here until staff decide).
+            $from = "applications a JOIN appointments i ON i.application_id = a.id WHERE $inProgress AND i.status = 'BOOKED'";
+            [$when, $order] = ['i.scheduled_at', 'i.scheduled_at, a.id'];
+        } elseif ($kind === 'handover') {
+            // The ID release day has come (today, or earlier and not handed over): staff must confirm the handover and the ID's
+            // expiration date. Approved, release date set, ID not yet released.
+            $from = "applications a JOIN id_release_schedules r ON r.application_id = a.id WHERE a.status = 'Approved' AND r.released_at IS NULL AND r.scheduled_at IS NOT NULL AND DATE(r.scheduled_at) <= CURDATE()";
+            [$when, $order] = ['r.scheduled_at', 'r.scheduled_at, a.id'];
+        } elseif ($kind === 'release_scheduled') {
+            // Approved, release date set and still ahead (when the day comes it moves to Handover ID).
+            $from = "applications a JOIN id_release_schedules r ON r.application_id = a.id WHERE a.status = 'Approved' AND r.released_at IS NULL AND r.scheduled_at IS NOT NULL AND DATE(r.scheduled_at) > CURDATE()";
+            [$when, $order] = ['r.scheduled_at', 'r.scheduled_at, a.id'];
+        } elseif ($kind === 'renewals') {
+            // Every renewal still in progress (not yet released or rejected), whatever step it is at; oldest first.
+            $from = "applications a WHERE a.type = 'renewal' AND a.status NOT IN ('ID Released','Rejected')";
+            [$when, $order] = ['a.submitted_at', 'a.submitted_at, a.id'];
         } else {
             return ['rows' => [], 'total' => 0];
         }
         $total = (int) $this->pdo->query("SELECT COUNT(*) FROM $from")->fetchColumn();
-        $rows = $this->pdo->query("SELECT a.id, a.reference_no, a.full_name, a.type FROM $from ORDER BY a.submitted_at, a.id LIMIT " . max(1, $limit))->fetchAll();
+        $rows = $this->pdo->query("SELECT a.id, a.reference_no, a.full_name, a.type, a.status, $when AS when_at FROM $from ORDER BY $order LIMIT " . max(1, $limit))->fetchAll();
         return ['rows' => $rows, 'total' => $total];
     }
 

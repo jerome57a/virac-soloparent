@@ -87,7 +87,7 @@ function ui_page_icon(string $script): string
         'appointments.php' => 'calendar-check', 'follow_up.php' => 'phone', 'sms.php' => 'message-square-warning', 'applicants.php' => 'user',
         'applicant_view.php' => 'user', 'reports.php' => 'chart-column', 'notifications.php' => 'bell', 'account.php' => 'key-round',
         'applications.php' => 'clipboard-list', 'application_view.php' => 'file-text', 'users.php' => 'users', 'user_edit.php' => 'user',
-        'expiry_sms.php' => 'message-square-warning', 'settings.php' => 'settings', 'requirements.php' => 'list-checks',
+        'expiry_sms.php' => 'message-square-warning', 'undelivered_sms.php' => 'message-square-warning', 'settings.php' => 'settings', 'requirements.php' => 'list-checks',
         'audit_log.php' => 'scroll-text', 'eligibility_logs.php' => 'shield-check',
     ][$script] ?? 'info';
 }
