@@ -62,7 +62,7 @@ check($verdict($app, [], [])['verdict'] === 'review', 'new application with no c
 check($verdict(['type' => 'renewal', 'renewal_simplified' => 1] + $app, [], [])['verdict'] === 'ready', 'an old documents-only renewal without children is not flagged');
 check($verdict(['type' => 'renewal', 'renewal_simplified' => 0] + $app, [], [])['verdict'] === 'review', 'a renewal (with interview) without children is flagged');
 // RA 11861: 22 still qualifies; 23 qualifies only with a disability.
-$ageOn = fn(int $years) => date('Y-m-d', strtotime('-' . $years . ' years -10 days'));
+$ageOn = fn(int $years) => date('Y-m-d', strtotime('-' . $years . ' years -10 days', strtotime($today)));   // relative to the pinned day, not the real date
 check($verdict($app, [['full_name' => 'X', 'birthdate' => $ageOn(22)]], [])['verdict'] === 'ready', 'a child aged 22 still qualifies');
 check($verdict($app, [['full_name' => 'X', 'birthdate' => $ageOn(23)]], [])['verdict'] === 'review', 'a child aged 23 without a disability is flagged');
 check(count(array_filter($verdict($app, [['full_name' => 'X', 'birthdate' => $ageOn(23)]], [])['checks'], fn($c) => $c['key'] === 'qualifying_child')) === 1, 'no qualifying child is flagged');
