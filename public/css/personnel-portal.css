@@ -196,6 +196,7 @@
 .user-management .user-action-create { margin-top: 12px; width: 100%; }
 .user-management .user-list-summary { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 0 2px 12px; font-size: 12px; color: var(--muted); }
 .user-management .user-list-scroll { max-height: 580px; overflow: auto; border: 1px solid #dfe6ef; border-radius: 12px; background: #fff; scrollbar-width: thin; }
+.user-management.user-management--list .user-list-scroll { max-height: none; }
 .user-management .user-list-scroll:focus-visible { outline: 3px solid #6586b1; outline-offset: 3px; }
 .user-management .user-list-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
 .user-management .user-list-table th { position: sticky; top: 0; z-index: 1; padding: 12px; background: #f0f4f9; border-bottom: 1px solid #dfe6ef; color: #49617e; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }

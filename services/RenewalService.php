@@ -27,8 +27,8 @@ class RenewalService
     ];
     /** Fields that must stay as on the ID being renewed (a change of these needs a new application). */
     public const LOCKED_FIELDS = ['fullName', 'birthdate', 'sex', 'categoryId'];
-    /** The extra document for a child over 22 with a disability (RA 11861). */
-    public const DISABILITY_PROOF_KEY = SoloParentChildRules::PROOF_KEY;
+    /** The renewal has no child-with-a-disability option, so only a child within the age limit qualifies. */
+    public const NONE_QUALIFIES = 'No child qualifies, so the ID cannot be renewed. Add a child who is 22 or younger.';
 
     private PDO $pdo;
     private Application $applications;
@@ -93,25 +93,17 @@ class RenewalService
     }
 
     /**
-     * The documents this renewal needs: the category renewal list and expired replacements (RenewalRequirement::plan), plus a PWD ID
-     * or medical certificate when a child over 22 is marked as having a disability (RA 11861).
+     * The documents this renewal needs: the category renewal list and expired replacements (RenewalRequirement::plan).
      */
     public function planFor(array $source, ?array $draft = null): array
     {
-        $plan = (new RenewalRequirement($this->pdo))->plan($source);
-        $children = $draft['children'] ?? array_map(fn($c) => ['birthdate' => $c['birthdate'], 'disability' => !empty($c['has_disability'])], $source['children'] ?? []);
-        if (SoloParentChildRules::needsDisabilityProof($children, date('Y-m-d'))
-            && !in_array(self::DISABILITY_PROOF_KEY, array_column($plan['fresh'], 'doc_key'), true)) {
-            $plan['fresh'][] = ['doc_key' => self::DISABILITY_PROOF_KEY, 'label' => 'PWD ID or medical certificate of the child with a disability',
-                'is_required' => 1, 'source_checklist_id' => null, 'reason' => 'Needed because a child over 22 is marked as having a disability (RA 11861).'];
-        }
-        return $plan;
+        return (new RenewalRequirement($this->pdo))->plan($source);
     }
 
     /** A new renewal draft, pre-filled from the ID being renewed (the renewal starts from the previous record). */
     public function freshDraft(array $source): array
     {
-        $children = array_map(fn($c) => ['name' => $c['full_name'], 'birthdate' => $c['birthdate'], 'disability' => !empty($c['has_disability'])], $source['children']);
+        $children = array_map(fn($c) => ['name' => $c['full_name'], 'birthdate' => $c['birthdate']], $source['children']);
         return [
             'sourceId' => (int) $source['id'],
             'step' => 1,
@@ -125,7 +117,6 @@ class RenewalService
             'civilStatus' => $source['civil_status'],
             'categoryId' => (int) $source['category_id'],
             'children' => $children ?: [['name' => '', 'birthdate' => '']],
-            'hasPwdChild' => (bool) array_filter($children, fn($c) => !empty($c['disability'])),
             'documents' => [],
             'docErrors' => [],
             'consent' => false,
@@ -198,7 +189,7 @@ class RenewalService
         }
         $draft = array_replace($draft,EmergencyContactService::draftFields($source));
         if (isset($post['children']) && is_array($post['children'])) {
-            // The children as the Solo Parent updated them: blank rows are dropped; "with a disability" is a tick.
+            // The children as the Solo Parent updated them: blank rows are dropped.
             $children = [];
             foreach ($post['children'] as $row) {
                 if (!is_array($row)) {
@@ -209,16 +200,8 @@ class RenewalService
                 if ($name === '' && $birthdate === '') {
                     continue;
                 }
-                $children[] = ['name' => $name, 'birthdate' => $birthdate, 'disability' => !empty($row['disability'])];
+                $children[] = ['name' => $name, 'birthdate' => $birthdate];
             }
-            // The Yes/No question: with the answer No the ticks are ignored (they are hidden on the form).
-            // When the answer is not sent at all (an older client), it is taken from the ticks; an explicit No always wins.
-            $hasPwd = isset($post['has_pwd_child']) ? $post['has_pwd_child'] === '1' : (bool) array_filter($children, fn($c) => !empty($c['disability']));
-            if (!$hasPwd) {
-                foreach ($children as &$kid) { $kid['disability'] = false; }
-                unset($kid);
-            }
-            $draft['hasPwdChild'] = $hasPwd;
             $draft['children'] = $children;
         }
         {
@@ -263,7 +246,7 @@ class RenewalService
         if (!$plan['configured']) {
             $errors['requirements'] = 'Renewal requirements for your category are not configured yet. Contact MSWDO.';
         }
-        if (!in_array((string) ($draft['civilStatus'] ?? ''), defined('CIVIL_STATUS_OPTIONS') ? CIVIL_STATUS_OPTIONS : ['Single', 'Married', 'Widowed', 'Separated', 'Annulled'], true)) {
+        if (!in_array((string) ($draft['civilStatus'] ?? ''), CIVIL_STATUS_OPTIONS, true)) {
             $errors['civilStatus'] = 'Select your civil status.';
         }
         $children = $draft['children'] ?? [];
@@ -282,10 +265,10 @@ class RenewalService
             }
         }
         if (!isset($errors['children']) && $children) {
-            if (!SoloParentChildRules::anyQualifies($children, date('Y-m-d'))) {
-                $errors['children'] = SoloParentChildRules::NONE_QUALIFIES;
-            } elseif (!empty($draft['hasPwdChild']) && !array_filter($children, fn($c) => !empty($c['disability']))) {
-                $errors['pwd'] = SoloParentChildRules::ANSWERED_YES_NO_TICK;
+            // A draft saved before the option was removed may still carry the old tick: it no longer counts.
+            $ages = array_map(fn($c) => ['birthdate' => $c['birthdate']], $children);
+            if (!SoloParentChildRules::anyQualifies($ages, date('Y-m-d'))) {
+                $errors['children'] = self::NONE_QUALIFIES;
             }
         }
         foreach (['barangay'=>100,'address'=>255] as $key=>$max) {
@@ -332,7 +315,7 @@ class RenewalService
         return self::diff($source, [
             'barangay' => $draft['barangay'], 'address' => $draft['address'], 'mobile' => normalize_mobile($draft['contact']),
             'email' => $draft['email'], 'civil_status' => $draft['civilStatus'],
-            'children' => array_map(fn($c) => ['full_name' => $c['name'], 'birthdate' => $c['birthdate'], 'has_disability' => !empty($c['disability'])], $draft['children']),
+            'children' => array_map(fn($c) => ['full_name' => $c['name'], 'birthdate' => $c['birthdate']], $draft['children']),
         ]);
     }
 
@@ -346,7 +329,7 @@ class RenewalService
                 $changes[$label] = [(string) $previous[$field], (string) $current[$field]];
             }
         }
-        $kids = fn(array $list) => implode('; ', array_map(fn($c) => $c['full_name'] . ' (' . $c['birthdate'] . (!empty($c['has_disability']) ? ', with a disability' : '') . ')', $list));
+        $kids = fn(array $list) => implode('; ', array_map(fn($c) => $c['full_name'] . ' (' . $c['birthdate'] . ')', $list));
         if ($kids($previous['children']) !== $kids($current['children'])) {
             $changes['Children'] = [$kids($previous['children']), $kids($current['children'])];
         }
@@ -404,7 +387,7 @@ class RenewalService
             $applicationId = $this->applications->create($refNumber, (int) $user['id'], 'renewal', $fields, date('Y-m-d H:i:s'), (int) $source['id']);
             // A renewal is no longer documents-only: it gets an interview like a new application (renewal_simplified stays 0).
             foreach ($draft['children'] as $c) {
-                $this->applications->addChild($applicationId, $c['name'], $c['birthdate'], !empty($c['disability']));
+                $this->applications->addChild($applicationId, $c['name'], $c['birthdate'], false);
             }
             // Uploaded files are recorded as FOR_VERIFICATION and their snapshot rows stay Pending: staff verify them.
             (new RenewalRequirement($this->pdo))->snapshot($applicationId,$plan,array_fill_keys(array_keys($documents),true));

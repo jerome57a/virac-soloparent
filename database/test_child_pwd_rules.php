@@ -81,7 +81,6 @@ try {
     $proof = SoloParentChildRules::proofRequirement([['name' => 'Juan', 'birthdate' => $years(30), 'disability' => true]], $today);
     sa_assert($proof && $proof['doc_key'] === SoloParentChildRules::PROOF_KEY && $proof['is_required'] === 1 && str_contains($proof['reason'], 'Juan (age 30)'), 'A child of 30 with a disability needs the proof, and the reason names the child.');
     sa_assert(SoloParentChildRules::proofRequirement([['name' => 'Juan', 'birthdate' => $years(30)]], $today) === null, 'A child of 30 without the tick needs no proof (and does not qualify).');
-    sa_assert(RenewalService::DISABILITY_PROOF_KEY === SoloParentChildRules::PROOF_KEY, 'The renewal and the new application use the same proof document.');
 
     // ---- A user, a category and the standard requirement ----
     $catId = sa_row($test, 'categories', ['name' => 'PWD fixture ' . bin2hex(random_bytes(2))]);
@@ -131,22 +130,16 @@ try {
     $plain = (new Document($test))->checklistForReview($applicationId, $catId, false);
     sa_assert(!array_filter($plain, fn($r) => $r['doc_key'] === SoloParentChildRules::PROOF_KEY), 'No such row when no child needs it.');
 
-    // ---- Renewal: the same rules on the server ----
+    // ---- Renewal: there is no disability option, so only a child within the age limit qualifies ----
     $renewal = new RenewalService($test);
     $source = ['id' => $applicationId, 'full_name' => 'Pwd Parent', 'birthdate' => '1990-01-01', 'sex' => 'Female', 'category_id' => $catId, 'barangay' => 'Test', 'address' => 'Test', 'mobile' => '09171234567', 'email' => '',
-        'civil_status' => 'Single', 'children' => [['full_name' => 'Maria', 'birthdate' => $years(10), 'has_disability' => 0]]];
+        'civil_status' => 'Single', 'children' => [['full_name' => 'Maria', 'birthdate' => $years(10), 'has_disability' => 1]]];
     $rdraft = $renewal->freshDraft($source);
-    sa_assert($rdraft['hasPwdChild'] === false, 'A renewal starts with the answer No when no child is marked.');
-    $rpost = fn(string $answer, array $kids) => ['has_pwd_child' => $answer, 'children' => $kids];
-    $r1 = $renewal->collectStepInput(1, $rdraft, $rpost('0', [['name' => 'Pedro', 'birthdate' => $years(30), 'disability' => '1']]), $source);
-    sa_assert($r1['hasPwdChild'] === false && $r1['children'][0]['disability'] === false, 'Renewal: with the answer No a posted tick is ignored.');
-    sa_assert(($renewal->validateStep(1, $r1)['children'] ?? '') === SoloParentChildRules::NONE_QUALIFIES, 'Renewal: no qualifying child is refused on the server.');
-    $r2 = $renewal->collectStepInput(1, $rdraft, $rpost('1', [['name' => 'Pedro', 'birthdate' => $years(30), 'disability' => '1']]), $source);
-    sa_assert(!isset($renewal->validateStep(1, $r2)['children']) && !isset($renewal->validateStep(1, $r2)['pwd']), 'Renewal: a child over 22 with the tick qualifies.');
-    sa_assert(in_array(SoloParentChildRules::PROOF_KEY, array_column($renewal->documentRequirements($source, $r2), 'doc_key'), true), 'Renewal: the proof document is asked.');
-    $r3 = $renewal->collectStepInput(1, $rdraft, $rpost('1', [['name' => 'Maria', 'birthdate' => $years(10)]]), $source);
-    sa_assert(($renewal->validateStep(1, $r3)['pwd'] ?? '') === SoloParentChildRules::ANSWERED_YES_NO_TICK, 'Renewal: answer Yes but nobody ticked is refused.');
-    echo "PASS: child with a disability: the answer and tick, the server blocks when no child qualifies (new application and renewal), the PWD ID or medical certificate is required, the flag is saved, and staff see it.\n";
+    sa_assert(!isset($rdraft['hasPwdChild']) && !isset($rdraft['children'][0]['disability']), 'A renewal draft carries no disability answer.');
+    $r1 = $renewal->collectStepInput(1, $rdraft, ['has_pwd_child' => '1', 'children' => [['name' => 'Pedro', 'birthdate' => $years(30), 'disability' => '1']]], $source);
+    sa_assert(($renewal->validateStep(1, $r1)['children'] ?? '') === RenewalService::NONE_QUALIFIES, 'Renewal: a child over 22 does not qualify, even if a tick is posted.');
+    sa_assert(!in_array(SoloParentChildRules::PROOF_KEY, array_column($renewal->documentRequirements($source, $r1), 'doc_key'), true), 'Renewal: no disability proof is asked.');
+    echo "PASS: child with a disability: the answer and tick on the new application, the PWD ID or medical certificate is required, the flag is saved and staff see it; the renewal has no disability option.\n";
 } catch (Throwable $e) {
     fwrite(STDERR, $e->getMessage() . PHP_EOL . $e->getFile() . ':' . $e->getLine() . PHP_EOL); $exitCode = 1;
 } finally {

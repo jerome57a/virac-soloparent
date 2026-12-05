@@ -15,19 +15,24 @@ $roleStyle = ['admin' => ['#1b3a6b', '#fff'], 'mswd_social_worker' => ['#dce8f5'
 $userIcon = require APP_ROOT . '/includes/user-management-icons.php';
 $createRole = isset($roleLabels[$form['role'] ?? '']) ? $form['role'] : '';
 $isApplicant = $createRole === 'applicant';
+// "Locked accounts" and "Solo Parents" (the dashboard's two links) are lists to work through: full width, no create form.
+$lockedView = $filters['status'] === 'locked';
+$listOnly = $lockedView || $filters['role'] === 'applicant';
 ?>
-<div class="portal-container user-management">
+<div class="portal-container user-management<?= $listOnly ? ' user-management--list' : '' ?>">
   <?php require APP_ROOT . '/views/partials/admin-page-heading.php'; ?>
 
   <?php if ($error && ($_POST['action'] ?? '') !== 'create'): ?><div class="auth-error mb-3" role="alert"><?= e($error) ?></div><?php endif; ?>
   <?php if ($success): ?><div class="info-box" style="max-width:none" role="status"><?= e($success) ?></div><?php endif; ?>
 
   <div class="row g-4 admin-editor-layout">
-    <div class="col-12 col-lg-8" id="admin-user-list">
+    <div class="col-12<?= $listOnly ? '' : ' col-lg-8' ?>" id="admin-user-list">
+      <?php if (!$lockedView): ?>
       <div class="info-box" style="max-width:none">
         <p class="mb-2" data-i18n>Deactivate blocks sign-in and keeps the account's records. Activate restores access.</p>
         <p class="mb-0" data-i18n>Delete permanently removes an account. Accounts with applications or interview scheduling records must be deactivated so their history is preserved.</p>
       </div>
+      <?php endif; ?>
       <form method="get" class="record-filters mb-3" role="search" aria-label="Filter accounts">
         <label class="admin-filter-field"><span data-i18n>Search</span><input type="text" name="q" value="<?= e($filters['q']) ?>" maxlength="100" placeholder="Name, username, email or mobile" aria-label="Search accounts" style="<?= $field ?>;flex:2 1 220px"></label>
         <label class="admin-filter-field"><span data-i18n>Role</span><select name="role" aria-label="Role" style="<?= $field ?>">
@@ -78,6 +83,14 @@ $isApplicant = $createRole === 'applicant';
           </div></td>
           <td><div class="user-table-actions">
           <a href="<?= e(base_url('admin/user_edit.php?id=' . (int) $u['id'])) ?>" class="btn-outline user-action" aria-label="Edit account <?= e($u['username'] ?: $u['full_name']) ?>" data-i18n><?= $userIcon('edit') ?> Edit</a>
+        <?php if ($isLocked): ?>
+          <form method="post" class="m-0">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="unlock">
+            <input type="hidden" name="user_id" value="<?= (int) $u['id'] ?>">
+            <button type="submit" class="btn-navy user-action" aria-label="Unlock account <?= e($u['username'] ?: $u['full_name']) ?>"><?= $userIcon('unlock') ?> <span data-i18n>Unlock</span></button>
+          </form>
+        <?php endif; ?>
         <?php if ((int) $u['id'] !== (int) $staff['id']): ?>
           <?php if ($hasRecords): ?>
           <form method="post" class="m-0" onsubmit="return confirm(<?= e(json_encode($u['is_active'] ? 'Deactivate this account? Sign-in will be blocked and all records will be kept.' : 'Activate this account? The user will be able to sign in again.')) ?>);">
@@ -105,6 +118,7 @@ $isApplicant = $createRole === 'applicant';
       <?php require APP_ROOT . '/views/partials/pagination.php'; ?>
     </div>
 
+    <?php if (!$listOnly): ?>
     <div class="col-12 col-lg-4" id="admin-user-create">
       <div class="review-card">
         <div class="review-card-head"><div class="title" data-i18n>Create Account</div></div>
@@ -145,5 +159,6 @@ $isApplicant = $createRole === 'applicant';
         </form>
       </div>
     </div>
+    <?php endif; ?>
   </div>
 </div>

@@ -75,9 +75,9 @@ try {
     cc_assert($hasCol() && str_contains($out, 'Done.'), 'Apply adds the column: ' . $out);
     CategoryCivilStatus::forgetColumn();
     $stored = $test->query('SELECT name, civil_statuses FROM categories')->fetchAll(PDO::FETCH_KEY_PAIR);
-    $expect = ['Abandonment by the spouse' => 'Married,Separated', 'Declaration of nullity or annulment of marriage' => 'Annulled', 'Legal guardian, adoptive parent, or foster parent' => null,
-        'Unmarried father or mother who keeps and rears the child/children' => 'Single', 'Detention or imprisonment of the spouse' => 'Married,Separated', 'Child/children as a consequence of rape' => null,
-        'Death of the spouse' => 'Widowed', 'Legal or de facto separation of spouse for at least six months' => 'Married,Separated', 'Spouse or family member of an OFW' => null];
+    $expect = ['Abandonment by the spouse' => 'Separated', 'Declaration of nullity or annulment of marriage' => 'Annulled', 'Legal guardian, adoptive parent, or foster parent' => null,
+        'Unmarried father or mother who keeps and rears the child/children' => 'Single', 'Detention or imprisonment of the spouse' => 'Separated', 'Child/children as a consequence of rape' => null,
+        'Death of the spouse' => 'Widowed', 'Legal or de facto separation of spouse for at least six months' => 'Separated', 'Spouse or family member of an OFW' => null];
     cc_assert($stored === $expect, 'The six situational categories are filled, the three general ones stay empty: ' . json_encode($stored));
     $again = $run('apply');
     cc_assert(str_contains($again, 'Nothing to change') && !str_contains($again, '[would]'), 'A second run changes nothing: ' . $again);
@@ -91,7 +91,6 @@ try {
     $general = ['Legal guardian, adoptive parent, or foster parent', 'Child/children as a consequence of rape', 'Spouse or family member of an OFW'];
     $table = [
         'Single' => ['Unmarried father or mother who keeps and rears the child/children'],
-        'Married' => ['Abandonment by the spouse', 'Detention or imprisonment of the spouse', 'Legal or de facto separation of spouse for at least six months'],
         'Widowed' => ['Death of the spouse'],
         'Separated' => ['Abandonment by the spouse', 'Detention or imprisonment of the spouse', 'Legal or de facto separation of spouse for at least six months'],
         'Annulled' => ['Declaration of nullity or annulment of marriage'],
@@ -102,8 +101,8 @@ try {
         cc_assert($shown === $want, "$status shows: " . json_encode($shown));
     }
     cc_assert(count(CategoryCivilStatus::filter($cats, '')) === 9 && count(CategoryCivilStatus::filter($cats, 'Divorced')) === 9, 'An empty or unknown civil status filters nothing.');
-    cc_assert(CategoryCivilStatus::allowed(['civil_statuses' => 'Nonsense,Other']) === null && CategoryCivilStatus::allowed(['civil_statuses' => ' Single , Married ']) === ['Single', 'Married'], 'A setting with no known status is ignored; spaces are tolerated.');
-    cc_assert(CategoryCivilStatus::forBrowser($cats)[0] === ['id' => (int) $cats[0]['id'], 'name' => 'Abandonment by the spouse', 'statuses' => ['Married', 'Separated']], 'What the browser receives.');
+    cc_assert(CategoryCivilStatus::allowed(['civil_statuses' => 'Nonsense,Other']) === null && CategoryCivilStatus::allowed(['civil_statuses' => ' Single , Widowed ']) === ['Single', 'Widowed'], 'A setting with no known status is ignored; spaces are tolerated.');
+    cc_assert(CategoryCivilStatus::forBrowser($cats)[0] === ['id' => (int) $cats[0]['id'], 'name' => 'Abandonment by the spouse', 'statuses' => ['Separated']], 'What the browser receives.');
 
     // The server: every pair is accepted or refused exactly as the table says.
     $msg = 'This category does not apply to the civil status you chose. Choose a category that fits, or change your civil status.';

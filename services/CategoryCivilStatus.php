@@ -2,7 +2,7 @@
 /**
  * Which Solo Parent categories fit which civil status (new application, step 1).
  *
- * categories.civil_statuses holds a comma list of the civil statuses a category is shown for ("Married,Separated"); NULL means it
+ * categories.civil_statuses holds a comma list of the civil statuses a category is shown for ("Single,Separated"); NULL means it
  * fits every civil status. Categories 12 (guardian), 15 (child as a consequence of rape) and 18 (spouse or family member of an OFW)
  * fit anyone; the others depend on the Solo Parent's situation. The rule is data, so a new category needs no code change.
  * Without the column (a database that has not run database/migrate_category_civil_status.php) every category fits everyone and
@@ -11,16 +11,16 @@
 final class CategoryCivilStatus
 {
     /** The civil statuses the form offers (includes/data.php CIVIL_STATUS_OPTIONS). */
-    public const STATUSES = ['Single', 'Married', 'Widowed', 'Separated', 'Annulled'];
+    public const STATUSES = ['Single', 'Widowed', 'Separated', 'Annulled'];
 
     /** Situational categories, by name: the civil statuses they are shown for. Every other category fits every civil status. */
     public const BY_NAME = [
-        'Abandonment by the spouse' => ['Married', 'Separated'],
+        'Abandonment by the spouse' => ['Separated'],
         'Declaration of nullity or annulment of marriage' => ['Annulled'],
         'Unmarried father or mother who keeps and rears the child/children' => ['Single'],
-        'Detention or imprisonment of the spouse' => ['Married', 'Separated'],
+        'Detention or imprisonment of the spouse' => ['Separated'],
         'Death of the spouse' => ['Widowed'],
-        'Legal or de facto separation of spouse for at least six months' => ['Married', 'Separated'],
+        'Legal or de facto separation of spouse for at least six months' => ['Separated'],
     ];
 
     private static ?bool $hasColumn = null;

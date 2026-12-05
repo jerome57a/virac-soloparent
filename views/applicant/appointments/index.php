@@ -116,7 +116,7 @@ $apptStyles = [
         <?php endif; ?>
 
         <?php $changing = !empty($booking['staffAssigned']) && $status === 'BOOKED'; ?>
-        <?php if ($booking !== null && ($booking['state'] !== 'booked' || $changing)): ?>
+        <?php if ($booking !== null && ($changing || ($booking['state'] !== 'booked' && $status !== 'BOOKED'))): ?>
           <section class="appt-card" id="book-interview" aria-labelledby="book-title">
             <h2 id="book-title" class="appt-card-title"><?= $changing ? 'Prefer a Different Day?' : 'Book Your Interview Date' ?></h2>
             <?php if ($changing) { $booking['dates'] = array_values(array_filter($booking['dates'], fn ($d) => $d['date'] !== substr((string) $appointment['scheduled_at'], 0, 10))); } ?>

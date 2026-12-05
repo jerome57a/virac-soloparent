@@ -2,7 +2,7 @@
 /**
  * Renewal rules (SYNTHETIC data, disposable database):
  *   - timing: renewal opens on the expiration date (no early window), closes 365 days after (then a new application);
- *   - RA 11861 children: 22 or younger qualifies; over 22 only with a disability, which adds the PWD ID / medical certificate upload;
+ *   - renewal children: only 22 or younger qualifies (no disability option on the renewal form);
  *   - civil status and children can be updated; the automated check flags no qualifying child and a change to Married.
  *
  *   php database/test_renewal_rules.php   (isolated test environment only)
@@ -113,16 +113,14 @@ try {
 
     // ---- The form: civil status and children ----
     $draft = $service->freshDraft($source);
-    $post = ['barangay' => 'San Isidro', 'address' => 'Purok 1', 'civilStatus' => 'Married', 'consent' => '1', 'children' => [
+    $post = ['barangay' => 'San Isidro', 'address' => 'Purok 1', 'civilStatus' => 'Widowed', 'consent' => '1', 'children' => [
         ['name' => 'Young Child', 'birthdate' => date('Y-m-d', strtotime('-10 years'))],
         ['name' => 'Grown Child', 'birthdate' => date('Y-m-d', strtotime('-30 years')), 'disability' => '1'],
         ['name' => '', 'birthdate' => ''],
     ]];
     $draft = $service->collectStepInput(1, $draft, $post, $source);
-    sa_assert($draft['civilStatus'] === 'Married' && count($draft['children']) === 2 && $draft['children'][1]['disability'] === true, 'Civil status and children (with the tick) must be taken from the form; blank rows dropped.');
-    sa_assert(in_array(RenewalService::DISABILITY_PROOF_KEY, array_column($service->documentRequirements($source, $draft), 'doc_key'), true), 'A child over 22 with a disability must add the PWD ID / medical certificate upload.');
-    $noTick = $draft; $noTick['children'][1]['disability'] = false;
-    sa_assert(!in_array(RenewalService::DISABILITY_PROOF_KEY, array_column($service->documentRequirements($source, $noTick), 'doc_key'), true), 'Without the tick no proof is asked.');
+    sa_assert($draft['civilStatus'] === 'Widowed' && count($draft['children']) === 2 && !isset($draft['children'][1]['disability']), 'Civil status and children must be taken from the form; a posted disability tick is ignored; blank rows dropped.');
+    sa_assert(!in_array(SoloParentChildRules::PROOF_KEY, array_column($service->documentRequirements($source, $draft), 'doc_key'), true), 'A renewal never asks for a disability proof.');
     $bad = $service->collectStepInput(1, $service->freshDraft($source), ['civilStatus' => 'Engaged', 'children' => [['name' => 'X', 'birthdate' => '2999-01-01']]], $source);
     $errors = $service->validateStep(1, $bad);
     sa_assert(isset($errors['civilStatus']) && isset($errors['children']), 'An unknown civil status and a future birthdate must be refused: ' . json_encode(array_keys($errors)));
@@ -174,7 +172,7 @@ try {
     sa_assert(str_contains($preview, 'Solo Parent ID'), 'The staff preview of a renewal interview text must include the reminder.');
     sa_assert(!SMSService::compact() || mb_strlen($preview) <= 160, 'In compact wording the renewal interview text must stay one text (160 characters): ' . mb_strlen($preview));
     echo 'Renewal interview text (' . (SMSService::compact() ? 'compact' : 'full') . ' wording): ' . mb_strlen($preview) . " characters.\n";
-    echo "PASS: renewal rules: opens on the expiry date (no early window), closes after 365 days (then a new application); RA 11861 children (22 or younger, or over 22 with a disability and proof); civil status and children updatable; no qualifying child and Married flagged; the renewal interview checks the current Solo Parent ID (or records why it was not shown) and its text asks for it.\n";
+    echo "PASS: renewal rules: opens on the expiry date (no early window), closes after 365 days (then a new application); RA 11861 children (22 or younger; no disability option on renewal); civil status and children updatable; no qualifying child and Married flagged; the renewal interview checks the current Solo Parent ID (or records why it was not shown) and its text asks for it.\n";
 } catch (Throwable $e) {
     fwrite(STDERR, $e->getMessage() . PHP_EOL . $e->getFile() . ':' . $e->getLine() . PHP_EOL); $exitCode = 1;
 } finally {

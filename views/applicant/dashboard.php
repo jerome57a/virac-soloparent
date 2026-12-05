@@ -66,7 +66,9 @@ $welcomeText = !empty($isFirstLogin) ? 'Welcome' : 'Welcome back';
         </section>
       <?php endif; ?>
 
-      <?php if (!empty($nextStep)): ?>
+      <?php // The Appointment card already shows a booked interview, so the banner that repeats it is left out (phones hide it by CSS).
+      $bannerRepeats = !empty($nextStep) && $upcomingAppointment && empty($upcomingPhoneOnly) && str_starts_with($nextStep['title'], 'Your interview is '); ?>
+      <?php if (!empty($nextStep) && !$bannerRepeats): ?>
         <section class="next-banner next-banner--<?= e($nextStep['tone']) ?>" role="status" aria-labelledby="next-banner-title">
           <div class="next-banner-text"><h2 id="next-banner-title" class="next-banner-title"><?= e($nextStep['title']) ?></h2><p><?= e($nextStep['text']) ?></p></div>
           <?php if (!empty($nextStep['button'])): ?><a class="btn-navy next-banner-btn" href="<?= e($nextStep['button'][1]) ?>"><?= e($nextStep['button'][0]) ?></a><?php endif; ?>
@@ -150,7 +152,7 @@ $welcomeText = !empty($isFirstLogin) ? 'Welcome' : 'Welcome back';
       <?php endif; ?>
 
       <div class="dash-two-col">
-        <div class="dash-card">
+        <div class="dash-card<?= $upcomingAppointment && empty($upcomingPhoneOnly) ? ' dash-home-appointment dash-home-appointment--interview' : '' ?>">
           <h2 class="dash-card-label dash-home-card-heading" data-i18n><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><?= $icons['calendar'] ?></svg>Appointment</h2>
           <?php if ($upcomingAppointment): ?>
             <?php if (date('Y-m-d', strtotime($upcomingAppointment['interview_at'])) === date('Y-m-d')) { $counterRef = (string) $upcomingAppointment['reference_no']; $counterRenewal = ($upcomingAppointment['type'] ?? '') === 'renewal'; require APP_ROOT . '/views/partials/counter-card.php'; } ?>

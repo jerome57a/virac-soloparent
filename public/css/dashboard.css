@@ -604,7 +604,15 @@ html[data-theme="dark"] .fix-alert-reason { color: #ffc9c4; }
 .next-banner--wait { background: #eef3fa; border-color: #cfdcee; border-left-color: #4f79b5; color: #1b3a6b; }
 .next-banner--info { background: #e8f1fb; border-color: #bcd3ee; border-left-color: #1b3a6b; color: #14305c; }
 .next-banner--done { background: #dcf3e2; border-color: #b6e2c4; border-left-color: #1c7a3f; color: #14602f; }
-.dash-home-when { margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: #dce8f5; color: #1b3a6b; font-size: 12px; font-weight: 700; vertical-align: middle; }
+.dash-home-when { margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: #dce8f5; color: #1b3a6b; font-size: 12px; font-weight: 700; vertical-align: middle; white-space: nowrap; display: inline-block; }
+/* Interview dashboard (desktop): the appointment and ID cards come first, each as tall as its content; one "View Application". */
+@media (min-width: 701px) {
+  .applicant-home:has(.dash-home-appointment--interview) { display: flex; flex-direction: column; }
+  .applicant-home:has(.dash-home-appointment--interview) .dash-two-col { order: 1; align-items: start; }
+  .applicant-home:has(.dash-home-appointment--interview) .dash-home-application { order: 2; }
+  .applicant-home:has(.dash-home-appointment--interview) .dash-home-notifications { order: 3; }
+}
+.applicant-home:has(.dash-home-appointment--interview):has(.dash-home-application .dash-card-link) .idc-actions a[href="?section=application"] { display: none; }
 @media (max-width: 575px) { .next-banner-btn { width: 100%; } }
 html[data-theme="dark"] .next-banner--todo { background: rgba(138, 109, 26, .25); border-color: rgba(239, 217, 153, .3); color: #f6e3a8; }
 html[data-theme="dark"] .next-banner--wait, html[data-theme="dark"] .next-banner--info { background: rgba(110, 150, 210, .16); border-color: rgba(160, 190, 235, .3); color: #cfe0fa; }

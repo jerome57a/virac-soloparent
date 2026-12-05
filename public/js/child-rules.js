@@ -36,8 +36,8 @@
       else if (a <= max) { cls = 'ok'; text = t('Age ' + a + ' — qualifies (22 or younger)'); anyQualifies = true; }
       else if (ticked) { cls = 'pwd'; text = t('Age ' + a + ' — qualifies with a disability'); sub = t('You will be asked to upload a PWD ID or medical certificate.'); anyQualifies = true; needsProof = true; }
       else {
-        cls = 'bad'; text = t('Age ' + a + ' — over 22 without a disability: does not qualify');
-        sub = t(yes ? 'A child over 22 qualifies only with a disability. Tick the box above if this applies.' : 'A child over 22 qualifies only with a disability. If this child has one, answer Yes above.');
+        cls = 'bad'; text = t('Age ' + a + (box.hasAttribute('data-no-pwd') ? ' — over 22: does not qualify' : ' — over 22 without a disability: does not qualify'));
+        sub = box.hasAttribute('data-no-pwd') ? '' : t(yes ? 'A child over 22 qualifies only with a disability. Tick the box above if this applies.' : 'A child over 22 qualifies only with a disability. If this child has one, answer Yes above.');
       }
       live.className = 'cr-live js-child-live show ' + cls;
       live.innerHTML = ICONS[cls] + '<div>' + esc(text) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>';

@@ -184,11 +184,14 @@ class AdminController extends Controller
                     $this->redirectTo('admin/user_edit.php?id=' . $newId);
                 }
                 $form = array_intersect_key($_POST, array_flip(['fullName', 'email', 'username', 'mobile', 'role', 'mustChange']));
-            } elseif (in_array($_POST['action'] ?? '', ['delete', 'deactivate', 'activate'], true)) {
+            } elseif (in_array($_POST['action'] ?? '', ['delete', 'deactivate', 'activate', 'unlock'], true)) {
                 $target = $service->find((int) ($_POST['user_id'] ?? 0));
                 [$error, $success] = !$target ? ['Account not found.', '']
-                    : (($_POST['action'] === 'delete') ? $service->delete($this->admin, $target)
-                        : $service->setActive($this->admin, $target, $_POST['action'] === 'activate'));
+                    : match ($_POST['action']) {
+                        'delete' => $service->delete($this->admin, $target),
+                        'unlock' => $service->unlock($this->admin, $target),
+                        default => $service->setActive($this->admin, $target, $_POST['action'] === 'activate'),
+                    };
                 if ($success) {
                     flash($success);
                     $this->redirectTo('admin/users.php' . (($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . $_SERVER['QUERY_STRING'] : ''));

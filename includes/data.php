@@ -74,5 +74,5 @@ function important_reminders(): array
     ];
 }
 
-const CIVIL_STATUS_OPTIONS = ['Single', 'Married', 'Widowed', 'Separated', 'Annulled'];
+const CIVIL_STATUS_OPTIONS = ['Single', 'Widowed', 'Separated', 'Annulled'];
 

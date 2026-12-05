@@ -2,7 +2,7 @@
 /**
  * Renew an existing Solo Parent ID (one page). The form opens before expiry so the Solo Parent can prepare it, can be submitted from
  * the expiration date, and closes after the renewal period (then a new application is needed). The Solo Parent may update civil
- * status and children (with "child with a disability", RA 11861); every renewal is followed by an interview.
+ * status and children; every renewal is followed by an interview.
  *
  * @var ?array  $renewalSource      the current released ID, with its children
  * @var ?array  $renewalInProgress  a renewal already being processed
@@ -56,7 +56,7 @@ $fmt = fn(?string $d) => $d ? format_date_long($d) : '—';
     <div class="info-box" data-i18n>Renewal opens on <b><?= e($fmt($w['opensOn'])) ?></b>, the day your ID expires. Log in on that day to renew.</div>
   <?php elseif (empty($renewalPlan['configured'])): ?>
     <div class="info-box" data-i18n>Renewal requirements for your category are not configured yet. <a href="?section=help" data-i18n>Contact MSWDO for the correct renewal documents</a>.</div>
-  <?php else: $childOnDate = $childOnDate ?? $today; $kids = $draft['children'] ?: [['name' => '', 'birthdate' => '', 'disability' => false]]; ?>
+  <?php else: $childOnDate = $childOnDate ?? $today; $kids = $draft['children'] ?: [['name' => '', 'birthdate' => '']]; ?>
     <?php if ($flashMessage): ?><div class="info-box" role="status"><?= e($flashMessage) ?></div><?php endif; ?>
     <?php if ($submitError): ?><div class="auth-error" role="alert"><?= e($submitError) ?></div><?php endif; ?>
     <?php foreach ($errors as $message): ?><div class="auth-error" role="alert"><?= e($message) ?></div><?php endforeach; ?>
@@ -77,26 +77,18 @@ $fmt = fn(?string $d) => $d ? format_date_long($d) : '—';
       <section class="review-card d-flex flex-column gap-2">
         <h2 class="font-heading" style="font-size:19px;margin:0" data-i18n>2. Civil status</h2>
         <label class="user-label" style="max-width:360px" data-i18n>Your civil status today
-          <select name="civilStatus" class="form-select mt-1" id="renewal-civil" data-previous="<?= e((string) $renewalSource['civil_status']) ?>" required>
-            <?php foreach ((defined('CIVIL_STATUS_OPTIONS') ? CIVIL_STATUS_OPTIONS : ['Single', 'Married', 'Widowed', 'Separated', 'Annulled']) as $c): ?><option value="<?= e($c) ?>" <?= ($draft['civilStatus'] ?? '') === $c ? 'selected' : '' ?>><?= e($c) ?></option><?php endforeach; ?>
+          <select name="civilStatus" class="form-select mt-1" id="renewal-civil" required>
+            <?php if (!in_array($draft['civilStatus'] ?? '', CIVIL_STATUS_OPTIONS, true)): ?><option value="" selected data-i18n>Select civil status</option><?php endif; ?>
+            <?php foreach (CIVIL_STATUS_OPTIONS as $c): ?><option value="<?= e($c) ?>" <?= ($draft['civilStatus'] ?? '') === $c ? 'selected' : '' ?>><?= e($c) ?></option><?php endforeach; ?>
           </select>
         </label>
         <div class="small text-muted" data-i18n>On your current ID: <?= e((string) $renewalSource['civil_status']) ?>.</div>
-        <div class="auth-error d-none" id="renewal-civil-note" role="status" style="max-width:none;margin:0" data-i18n>You changed your civil status to <b>Married</b>. A Solo Parent who married or lives with a partner may no longer qualify (RA 11861). You can still submit; MSWDO will check it at your interview.</div>
       </section>
 
       <section class="review-card d-flex flex-column gap-2">
         <h2 class="font-heading" style="font-size:19px;margin:0" data-i18n>3. Your children</h2>
-        <p class="small mb-1" style="color:var(--muted)" data-i18n>List the children living with you and depending on you, who are unmarried and unemployed. Under RA 11861 a child qualifies when <b>22 years old or younger</b>, or <b>over 22 with a disability</b> that keeps them from fully taking care of themselves. At least one child must qualify.</p>
-        <div data-child-rules data-on-date="<?= e($childOnDate) ?>" data-max="<?= (int) SoloParentChildRules::MAX_AGE ?>" data-pwd="<?= !empty($draft['hasPwdChild']) ? '1' : '0' ?>" data-proof="#renewal-proof">
-          <fieldset class="cr-question">
-            <legend><?= ui_icon('info', 16) ?><span data-i18n>Do you have a child with a disability (PWD)?</span></legend>
-            <div class="cr-radios">
-              <label><input type="radio" class="js-pwd-answer" name="has_pwd_child" value="1" <?= !empty($draft['hasPwdChild']) ? 'checked' : '' ?>><span data-i18n>Yes</span></label>
-              <label><input type="radio" class="js-pwd-answer" name="has_pwd_child" value="0" <?= !empty($draft['hasPwdChild']) ? '' : 'checked' ?>><span data-i18n>No</span></label>
-            </div>
-            <small data-i18n>A child over 22 can still qualify if they have a disability.</small>
-          </fieldset>
+        <p class="small mb-1" style="color:var(--muted)" data-i18n>List the children living with you and depending on you, who are unmarried and unemployed. A child qualifies when <b>22 years old or younger</b>. At least one child must qualify.</p>
+        <div data-child-rules data-on-date="<?= e($childOnDate) ?>" data-max="<?= (int) SoloParentChildRules::MAX_AGE ?>" data-no-pwd>
           <div id="renewal-children" class="d-flex flex-column gap-2">
             <?php foreach ($kids as $i => $child): ?>
               <div class="cr-row js-child renewal-child">
@@ -105,7 +97,6 @@ $fmt = fn(?string $d) => $d ? format_date_long($d) : '—';
                   <label class="col-7 col-md-4 user-label mb-0" data-i18n>Birthdate<input class="form-control js-child-birth" type="date" max="<?= e($today) ?>" name="children[<?= $i ?>][birthdate]" value="<?= e((string) ($child['birthdate'] ?? '')) ?>"></label>
                   <div class="col-5 col-md-2 text-md-end"><button type="button" class="btn-outline js-child-remove" style="padding:4px 10px;font-size:12px" data-i18n>Remove</button></div>
                 </div>
-                <label class="cr-tick"><input type="checkbox" class="js-child-pwd" name="children[<?= $i ?>][disability]" value="1" <?= !empty($child['disability']) ? 'checked' : '' ?>><span><?= ui_icon('shield-check', 16) ?><span data-i18n>This child has a disability (PWD)</span></span></label>
                 <div class="cr-live js-child-live" role="status"></div>
               </div>
             <?php endforeach; ?>
@@ -113,7 +104,7 @@ $fmt = fn(?string $d) => $d ? format_date_long($d) : '—';
           <button type="button" id="renewal-add-child" class="btn-outline align-self-start mt-2" style="font-size:13px" data-i18n>+ Add a child</button>
           <div class="cr-none js-child-none mt-2" role="alert" hidden>
             <?= ui_icon('triangle-alert', 22) ?>
-            <div><b data-i18n>No child qualifies, so a Solo Parent ID cannot be issued (RA 11861).</b><span data-i18n>Add a child who is 22 or younger, or tick "This child has a disability" for a child over 22. If you need help, contact MSWDO.</span></div>
+            <div><b data-i18n>No child qualifies, so a Solo Parent ID cannot be issued (RA 11861).</b><span data-i18n>Add a child who is 22 or younger. If you need help, contact MSWDO.</span></div>
           </div>
         </div>
       </section>
@@ -127,20 +118,11 @@ $fmt = fn(?string $d) => $d ? format_date_long($d) : '—';
           <?php endforeach; ?>
         <?php endif; ?>
         <div class="small fw-semibold mt-2" style="color:var(--ink)" data-i18n>Upload for this renewal</div>
-        <?php
-          $proofKey = RenewalService::DISABILITY_PROOF_KEY;
-          $proofListed = in_array($proofKey, array_column($docDefs, 'doc_key'), true);
-          $defs = $docDefs;
-          if (!$proofListed) { // shown by the page as soon as a child over 22 is ticked "with a disability"
-              $defs[] = ['doc_key' => $proofKey, 'label' => 'PWD ID or medical certificate of the child with a disability', 'reason' => 'Needed because a child over 22 is marked as having a disability (RA 11861).', 'hidden' => true];
-          }
-        ?>
-        <?php foreach ($defs as $item):
+        <?php foreach ($docDefs as $item):
           $uploaded = $draft['documents'][$item['doc_key']] ?? null;
           $inputId = 'renewal-file-' . e($item['doc_key']);
-          $isProof = $item['doc_key'] === $proofKey;
         ?>
-          <div class="user-label<?= !empty($item['hidden']) ? ' d-none' : '' ?>"<?= $isProof ? ' id="renewal-proof"' : '' ?> style="border-left:3px solid <?= $isProof ? '#b45309' : 'var(--border, #d9e1ec)' ?>;padding-left:10px">
+          <div class="user-label" style="border-left:3px solid var(--border, #d9e1ec);padding-left:10px">
             <label class="form-label mb-1" for="<?= $inputId ?>"><strong><?= e($item['label']) ?></strong> <span class="opt"><?= e($item['reason']) ?></span></label>
             <?php if ($uploaded): ?><p class="small mb-1"><span data-i18n>Selected file:</span> <?= e($uploaded['original_name']) ?></p><?php endif; ?>
             <input class="form-control" type="file" id="<?= $inputId ?>" name="renewal_file[<?= e($item['doc_key']) ?>]" accept=".png,.jpg,.jpeg,image/png,image/jpeg">
@@ -175,7 +157,6 @@ $fmt = fn(?string $d) => $d ? format_date_long($d) : '—';
           <label class="col-7 col-md-4 user-label mb-0">Birthdate<input class="form-control js-child-birth" type="date" max="<?= e($today) ?>" data-field="birthdate"></label>
           <div class="col-5 col-md-2 text-md-end"><button type="button" class="btn-outline js-child-remove" style="padding:4px 10px;font-size:12px">Remove</button></div>
         </div>
-        <label class="cr-tick"><input type="checkbox" class="js-child-pwd" data-field="disability" value="1"><span><?= ui_icon('shield-check', 16) ?><span>This child has a disability (PWD)</span></span></label>
         <div class="cr-live js-child-live" role="status"></div>
       </div>
     </template>
@@ -203,9 +184,6 @@ $fmt = fn(?string $d) => $d ? format_date_long($d) : '—';
           refresh();
         });
         renumber();
-        const civil = document.getElementById('renewal-civil'), civilNote = document.getElementById('renewal-civil-note');
-        const civilCheck = () => civilNote.classList.toggle('d-none', !(civil.value === 'Married' && civil.dataset.previous !== 'Married'));
-        civil.addEventListener('change', civilCheck); civilCheck();
       })();
     </script>
   <?php endif; ?>
