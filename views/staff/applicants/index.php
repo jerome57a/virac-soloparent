@@ -59,7 +59,7 @@ $field = 'padding:9px;border:1px solid var(--input-border);border-radius:6px;fon
     <a href="<?= e(base_url(role_portal_path($staff, 'applicant_view.php') . '?id=' . (int) $a['id'])) ?>" class="app-card text-decoration-none" style="color:inherit;align-items:flex-start">
       <div style="min-width:0">
         <div class="app-ref"><?= e($a['full_name']) ?> <span style="color:var(--faint);font-weight:400">@<?= e($a['username']) ?></span></div>
-        <div class="app-date"><?= e($a['email']) ?><?php if ($a['mobile']): ?> · <?= e($a['mobile']) ?><?php if (SMSService::confirmedNumber($a['mobile'], $a['mobile_verified_at']) === null): ?> (not confirmed)<?php endif; ?><?php endif; ?><?php if ($a['profile_barangay']): ?> · Brgy. <?= e($a['profile_barangay']) ?><?php endif; ?></div>
+        <div class="app-date"><?= e($a['email']) ?><?php if ($a['mobile']): ?><?= $a['email'] ? ' · ' : '' ?><?= e($a['mobile']) ?><?php if (SMSService::confirmedNumber($a['mobile'], $a['mobile_verified_at']) === null): ?> (not confirmed)<?php endif; ?><?php endif; ?><?php if ($a['profile_barangay']): ?> · Brgy. <?= e($a['profile_barangay']) ?><?php endif; ?></div>
         <div class="app-date"><?= (int) $a['app_count'] ?> application<?= (int) $a['app_count'] === 1 ? '' : 's' ?><?php if ($a['last_activity']): ?> · latest submitted <?= e(date('M j, Y', strtotime($a['last_activity']))) ?><?php endif; ?></div>
         <?php if ($a['applications']): ?>
           <div class="d-flex flex-wrap gap-2 mt-2">

@@ -52,7 +52,7 @@
 .admin-workspace :is(.table-responsive, .user-list-scroll) { overflow-x: auto; }
 .admin-workspace .table > :not(caption) > * > * { padding: 12px 14px; font-size: 13px; }
 .admin-workspace .table thead th { background: var(--aw-subtle); color: var(--aw-muted); font-size: 12px; text-transform: none; letter-spacing: 0; }
-.admin-workspace .table tbody td { overflow-wrap: anywhere; }
+.admin-workspace .table tbody td { overflow-wrap: break-word; }
 .admin-workspace table :is(.btn-navy, .btn-outline, .btn-red, .btn-danger-outline) { white-space: nowrap; }
 .admin-publication-state { display: inline-block; padding: 4px 8px; border-radius: 6px; background: var(--aw-selected); color: var(--aw-accent); font-size: 11px; font-weight: 600; }
 .admin-db-status { color: var(--success-text2); font-size: 20px; font-weight: 700; }
@@ -112,7 +112,7 @@
 .admin-workspace .user-list-table { width: 100%; }
 .admin-workspace .sms-message-details { min-width: 130px; }
 .admin-workspace .sms-message-details summary { font-size: 12px; }
-.admin-workspace .sms-template-list { max-height: 620px; }
+.admin-workspace .sms-template-list { max-height: none; }
 .admin-local-search { display: block; padding: 16px; margin-bottom: 14px; border: 1px solid var(--aw-border); border-radius: 10px; background: var(--aw-card); }
 .admin-local-search label { font-size: 12px; font-weight: 600; display: block; margin-bottom: 7px; }
 .admin-local-search input { width: 100%; padding: 9px 11px; border: 1px solid var(--aw-border); background: var(--aw-card); color: var(--aw-text); }
@@ -207,3 +207,6 @@
   .admin-breadcrumb, .admin-page-sections, .admin-table-hint { display: none !important; }
   .admin-workspace .admin-editor-layout { display: block; }
 }
+
+/* Reference and mobile numbers stay on one line in report tables. */
+.report-table td.report-keep { white-space: nowrap; }

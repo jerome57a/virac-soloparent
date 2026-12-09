@@ -2,10 +2,8 @@
 /** @var PDO $pdo */
 require_once APP_ROOT . '/services/RequirementGuideService.php';
 $applyUrl = base_url(!empty($user) ? 'applicant/dashboard.php?section=apply' : 'portal.php?tab=apply');
-$eligUrl = base_url('eligibility.php');
 ?>
 <nav class="home-actions" aria-label="Solo Parent services">
-  <a class="btn-navy text-decoration-none" href="<?= e($eligUrl) ?>" data-i18n>Check Eligibility</a>
   <a class="btn-red text-decoration-none" data-i18n href="<?= e($applyUrl) ?>"><?= !empty($user) ? 'Continue Application' : 'Apply for Solo Parent ID' ?></a>
   <a class="btn-outline text-decoration-none" data-i18n href="<?= base_url(!empty($user) ? 'applicant/dashboard.php?section=application' : 'portal.php?tab=status') ?>"><?= !empty($user) ? 'My Applications' : 'Track Application' ?></a>
 </nav>
@@ -49,7 +47,7 @@ $eligUrl = base_url('eligibility.php');
     <div class="bullet-row"><div class="bullet-dot"></div><div data-i18n><b data-i18n><?= e($el['title']) ?></b>: <span data-i18n><?= e($el['desc']) ?></span></div></div>
   <?php endforeach; ?>
 </div>
-<div class="warn-box" data-i18n>💡 Not sure if you qualify? Use the Eligibility Checker below, or visit the MSWDO Office for a personal assessment.</div>
+<div class="warn-box"><span data-i18n>💡 The application starts with three short eligibility questions.</span> <a href="<?= e($applyUrl) ?>" data-i18n><?= !empty($user) ? 'Start your application' : 'Create an account to apply' ?></a><span class="m-long" data-i18n> Not sure if you qualify? Visit the MSWDO Office for a personal assessment.</span></div>
 
 <div id="requirements" class="section-title" style="margin-bottom:4px" data-i18n>Required Documents</div>
 <div class="section-sub" data-i18n>Open your category below to see the configured requirements for that category. Upload a file for each required document in the application form before you submit; an uploaded file is not verified until MSWDO staff review it, and you may be asked to replace it. Bring originals and photocopies as instructed for document review and your interview.</div>

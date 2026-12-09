@@ -351,7 +351,8 @@ class StaffController extends Controller
                 if ($error) {
                     return ['release' => $error];
                 }
-                // No anchor: the page opens the next step itself (the guide), which is the handover once the release is scheduled.
+                // Always name the anchor: without one the browser keeps the old one (e.g. #checklist from the popup after verification).
+                $back .= '#id-release';
                 break;
             case 'retry_id_release_sms':
                 $releaseService = new IdReleaseService($this->pdo);
@@ -401,7 +402,8 @@ class StaffController extends Controller
                 flash($scheduled . '. The Solo Parent can keep that date or pick another one.');
                 // Tell staff what really happened to the text (sent, failed or not sent), with a Retry button when it failed.
                 set_sms_notice(SMSService::outcomeNotice($smsResult ?? ['status' => 'FAILED', 'error' => 'no SMS result was recorded'], $scheduled));
-                // No anchor: the page goes on to the next step by itself (approve or reject).
+                // On to the next step (approve or reject). The anchor must be named: the browser would otherwise keep #checklist.
+                $back .= '#decision';
                 break;
             // Interviews: staff schedule a date (the case above) and the applicant may keep it or pick another (InterviewBookingService).
             case 'retry_interview_sms':
@@ -435,7 +437,7 @@ class StaffController extends Controller
                 if ($error) {
                     return ['interview' => $error];
                 }
-                // No anchor: the page goes on to the next step by itself (approve or reject).
+                $back .= '#decision';
                 break;
             case 'save_verification':
                 $rows = [];

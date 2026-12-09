@@ -26,7 +26,7 @@ class RenewalService
         1 => ['Renew ID', 'Confirm your current record and provide only the category renewal documents or expired replacements.'],
     ];
     /** Fields that must stay as on the ID being renewed (a change of these needs a new application). */
-    public const LOCKED_FIELDS = ['fullName', 'birthdate', 'sex', 'categoryId'];
+    public const LOCKED_FIELDS = ['fullName', 'birthdate', 'sex', 'categoryId', 'civilStatus'];
     /** The renewal has no child-with-a-disability option, so only a child within the age limit qualifies. */
     public const NONE_QUALIFIES = 'No child qualifies, so the ID cannot be renewed. Add a child who is 22 or younger.';
 
@@ -184,9 +184,7 @@ class RenewalService
                 $draft[$key] = is_string($post[$key]) ? mb_substr(trim($post[$key]),0,500) : '';
             }
         }
-        if (isset($post['civilStatus'])) {
-            $draft['civilStatus'] = is_string($post['civilStatus']) ? mb_substr(trim($post['civilStatus']), 0, 50) : '';
-        }
+        // Civil status is not taken from the form: it stays as on the ID being renewed (lock()).
         $draft = array_replace($draft,EmergencyContactService::draftFields($source));
         if (isset($post['children']) && is_array($post['children'])) {
             // The children as the Solo Parent updated them: blank rows are dropped.
@@ -246,8 +244,9 @@ class RenewalService
         if (!$plan['configured']) {
             $errors['requirements'] = 'Renewal requirements for your category are not configured yet. Contact MSWDO.';
         }
-        if (!in_array((string) ($draft['civilStatus'] ?? ''), CIVIL_STATUS_OPTIONS, true)) {
-            $errors['civilStatus'] = 'Select your civil status.';
+        // Locked to the ID being renewed; an older record may hold a value no longer offered (e.g. Married), which is kept as it is.
+        if (trim((string) ($draft['civilStatus'] ?? '')) === '') {
+            $errors['civilStatus'] = 'Your civil status is missing from your Solo Parent ID record. Please contact MSWDO.';
         }
         $children = $draft['children'] ?? [];
         if (!$children) {
@@ -556,6 +555,7 @@ class RenewalService
         $draft['birthdate'] = $source['birthdate'];
         $draft['sex'] = $source['sex'];
         $draft['categoryId'] = (int) $source['category_id'];
+        $draft['civilStatus'] = (string) ($source['civil_status'] ?? '');
         return $draft;
     }
 }

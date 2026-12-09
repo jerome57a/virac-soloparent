@@ -1,6 +1,6 @@
 <?php
 /**
- * Solo Parent dashboard: "My Solo Parent ID" card. A preview drawn on the real card template with ONLY the ID number, the category
+ * Solo Parent dashboard: "My Solo Parent ID" card. The blank card template: no ID number, category,
  * and the valid-until date: no name, address, birthdate, picture or children. "SAMPLE" crosses it, so a screenshot cannot pass
  * as the real ID. Tapping it opens My ID (the full card stays there).
  *
@@ -43,19 +43,10 @@ $myIdUrl = $viewableIdApplication ? base_url('applicant/dashboard.php?section=my
   <?php endif; ?>
 
   <?php if ($released): $expires = format_date_long($idApplication['id_expires_at']); ?>
-    <a class="idc-sample" href="<?= e($myIdUrl) ?>" aria-label="Sample of your Solo Parent ID <?= e($idApplication['reference_no']) ?>, valid until <?= e($expires) ?>. Open My ID.">
+    <a class="idc-sample" href="<?= e($myIdUrl) ?>" aria-label="Sample of the Solo Parent ID. Open My ID.">
       <img src="<?= asset('images/solo-parent-id/front-preview.jpg') ?>" alt="" width="900" height="514" loading="lazy">
-      <span class="idc-noface" aria-hidden="true" data-i18n>No picture on the preview</span>
-      <span class="idc-mask" aria-hidden="true"></span>
-      <span class="idc-f idc-no" aria-hidden="true" translate="no"><?= e($idApplication['reference_no']) ?></span>
-      <span class="idc-f idc-cat" aria-hidden="true"><?= e($idApplication['category_name'] ?? '') ?></span>
-      <span class="idc-f idc-exp" aria-hidden="true"><?= e($expires) ?></span>
       <span class="idc-wm" aria-hidden="true" data-decorative><span>SAMPLE</span></span>
     </a>
-    <dl class="idc-meta">
-      <div><dt data-i18n>ID number</dt><dd translate="no"><?= e($idApplication['reference_no']) ?></dd></div>
-      <div><dt data-i18n><?= $isPast ? 'Expired on' : 'Valid until' ?></dt><dd><?= e($expires) ?></dd></div>
-    </dl>
     <p class="idc-note">
       <?php if ($state === 'in_progress'): ?>
         <?= ui_icon('refresh-cw', 15) ?><span>Renewal <b translate="no"><?= e($renewal['application']['reference_no']) ?></b> is being processed. Keep this ID until MSWDO releases the new one.</span>

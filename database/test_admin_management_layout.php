@@ -40,7 +40,7 @@ try {
         layout_assert($page['total'] === $sms->countByStatus($filter), 'SMS status count mismatch.');
         foreach ($page['rows'] as $row) {
             $matches = match ($filter) {
-                'sent' => $row['status'] === 'SENT',
+                'sent' => $row['status'] === 'SENT' && !$row['test_mode'],
                 'test' => $row['status'] === 'SENT' && (bool) $row['test_mode'],
                 'failed' => $row['status'] === 'FAILED',
                 'pending' => $row['status'] === 'PENDING',

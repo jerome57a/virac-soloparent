@@ -25,6 +25,23 @@ $reviewSections = [
         return ['k' => $d['label'], 'v' => !empty($d['is_required']) ? 'Required — not uploaded yet' : 'Optional — not uploaded'];
     }, $docDefs)],
 ];
+// The new application's steps 1-2: the eligibility answers and the valid ID result (Edit goes back to that step).
+if (!empty($isApplicationWizard) && !empty($draft['eligibility']['answers'])) {
+    $ans = $draft['eligibility']['answers'];
+    $introSections = [['title' => 'Eligibility', 'intro' => 'eligibility', 'rows' => [
+        ['k' => 'Resident of Virac', 'v' => $ans['resident']],
+        ['k' => 'Situation', 'v' => $ans['circ']],
+        ['k' => 'Solely caring for a qualifying child', 'v' => $ans['child']],
+    ]]];
+    $vid = $draft['validId'] ?? [];
+    if (in_array($vid['status'] ?? null, ['verified', 'manual'], true)) {
+        $introSections[] = ['title' => 'Valid ID', 'intro' => 'valid_id', 'rows' => $vid['status'] === 'verified' ? [
+            ['k' => 'ID', 'v' => (ValidIdVerificationService::TYPES[$vid['type']] ?? 'ID') . ' · ' . ($vid['result']['fields']['id_number'] ?? '')],
+            ['k' => 'Result', 'v' => 'Verified by the system'],
+        ] : [['k' => 'Result', 'v' => 'Not verified by the system (details typed manually). MSWDO checks your ID at the interview.']]];
+    }
+    $reviewSections = array_merge($introSections, $reviewSections);
+}
 // A required document with no staged file blocks submission; the server checks again when you submit.
 $missingRequired = array_values(array_map(
     fn($d) => $d['label'],
@@ -51,7 +68,9 @@ try {
   <div class="review-card">
     <div class="review-card-head">
       <div class="title"><?= e($sec['title']) ?></div>
-      <?php if (!empty($isApplicationWizard)): ?>
+      <?php if (!empty($isApplicationWizard) && isset($sec['intro'])): ?>
+        <button type="submit" form="application-step-form" name="goto_intro" value="<?= e($sec['intro']) ?>" formnovalidate class="wizard-review-edit" data-i18n>Edit</button>
+      <?php elseif (!empty($isApplicationWizard)): ?>
         <button type="submit" form="application-step-form" name="goto_step" value="<?= (int) $sec['step'] ?>" formnovalidate class="wizard-review-edit" data-i18n>Edit</button>
       <?php else: ?>
       <form method="post" class="m-0">

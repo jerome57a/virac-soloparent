@@ -23,7 +23,7 @@ $actionIcon = require APP_ROOT . '/includes/user-management-icons.php';
   <?php endif; ?>
 
   <div class="dash-quick-grid sms-stats" style="margin-bottom:24px">
-    <?php foreach (['sent' => 'Sent', 'failed' => 'Failed', 'pending' => 'Pending'] as $key => $label): ?>
+    <?php foreach (['sent' => 'Sent', 'test' => 'Not sent (recorded only)', 'failed' => 'Failed', 'pending' => 'Pending'] as $key => $label): if ($key === 'pending' && !$totals['pending']) continue; ?>
       <a href="?status=<?= $key ?>" class="dash-card text-decoration-none" style="margin-bottom:0;color:inherit"><div class="dash-card-label"><?= e($label) ?></div><div style="font-size:28px;font-weight:700;color:var(--ink)"><?= (int) $totals[$key] ?></div></a>
     <?php endforeach; ?>
   </div>
@@ -38,7 +38,7 @@ $actionIcon = require APP_ROOT . '/includes/user-management-icons.php';
         <form method="get" class="record-filters mb-3" role="search" aria-label="Filter SMS logs">
           <label class="admin-filter-field"><span data-i18n>Search</span><input type="text" name="q" aria-label="Search by reference, mobile or message text" value="<?= e($q) ?>" placeholder="Search reference, mobile or text" class="form-control" style="max-width:260px;padding:8px;border:1px solid var(--input-border);border-radius:6px"></label>
           <label class="admin-filter-field"><span data-i18n>Status</span><select name="status" class="form-select" aria-label="SMS status" style="max-width:190px;padding:8px;border:1px solid var(--input-border);border-radius:6px">
-            <?php foreach (['ALL' => 'All statuses', 'sent' => 'Sent', 'failed' => 'Failed', 'pending' => 'Pending'] as $key => $label): ?>
+            <?php foreach (['ALL' => 'All statuses', 'sent' => 'Sent', 'test' => 'Not sent (recorded only)', 'failed' => 'Failed', 'pending' => 'Pending'] as $key => $label): ?>
               <option value="<?= $key ?>" <?= $statusFilter === $key || ($statusFilter === 'skipped' && $key === 'test') ? 'selected' : '' ?>><?= e($label) ?></option>
             <?php endforeach; ?>
           </select></label>
@@ -49,9 +49,9 @@ $actionIcon = require APP_ROOT . '/includes/user-management-icons.php';
         <?php require APP_ROOT . '/views/partials/admin-list-meta.php'; ?>
         <?php if (!$logs): ?><div class="empty-state compact">No SMS logs match this filter.</div><?php else: ?>
         <div class="table-responsive" role="region" aria-label="SMS logs" tabindex="0">
-        <table class="table"><caption class="visually-hidden">SMS messages and delivery status</caption>
+        <table class="table sms-log-table"><caption class="visually-hidden">SMS messages and delivery status</caption>
         <thead><tr><th scope="col">Recipient</th><th scope="col">Message</th><th scope="col" data-i18n>Status</th><th scope="col">Action</th></tr></thead><tbody>
-        <?php foreach ($logs as $l): [$bg, $fg] = $pills[$l['status']] ?? ['#eef1f5', '#49617e']; ?>
+        <?php foreach ($logs as $l): $recorded = $l['status'] === 'SENT' && !empty($l['test_mode']); [$bg, $fg] = $recorded ? ['#eef1f5', '#49617e'] : ($pills[$l['status']] ?? ['#eef1f5', '#49617e']); ?>
           <tr>
             <td><span class="admin-cell-title"><?= e($l['mobile']) ?></span>
               <div class="admin-cell-meta"><?= e($l['reference_no'] ?? 'Account-level SMS') ?></div>
@@ -65,7 +65,8 @@ $actionIcon = require APP_ROOT . '/includes/user-management-icons.php';
               <?php if ($typeLabel): ?><div class="admin-cell-meta"><b><?= e($typeLabel) ?></b></div><?php endif; ?>
               <div class="admin-cell-meta"><?= e(date('M j, Y g:i A', strtotime($l['sent_at']))) ?></div>
             </td>
-            <td><details class="sms-message-details"><summary>View message &amp; details</summary>
+            <td><div class="sms-message-preview"><?= e(mb_strimwidth((string) $l['message'], 0, 110, '…')) ?></div>
+              <details class="sms-message-details"><summary data-i18n>Full message &amp; details</summary>
               <div class="sms-message-text"><?= e($l['message']) ?></div>
               <div class="admin-cell-meta">
                 <?= e(date('M j, Y g:i A', strtotime($l['sent_at']))) ?> · <?= e($l['provider']) ?><?= $l['template_key'] ? ' · ' . e($l['template_key']) : '' ?>
@@ -73,7 +74,7 @@ $actionIcon = require APP_ROOT . '/includes/user-management-icons.php';
               </div>
               <?php if ($l['error']): ?><div class="doc-error"><?= e($l['error']) ?></div><?php endif; ?>
             </details></td>
-            <td><span class="status-pill" style="background:<?= $bg ?>;color:<?= $fg ?>"><?= e(ucfirst(strtolower($l['status']))) ?></span></td>
+            <td><span class="status-pill sms-status" style="background:<?= $bg ?>;color:<?= $fg ?>" <?= $recorded ? 'title="Recorded only: SMS test mode, or a sample account that is never texted. No credit was used."' : '' ?>><?= $recorded ? 'Not sent' : e(ucfirst(strtolower($l['status']))) ?></span><?php if ($recorded): ?><div class="admin-cell-meta" data-i18n>Recorded only</div><?php endif; ?></td>
             <td>
               <?php if ($l['status'] === 'FAILED' && (int) $l['attempts'] < SMS_MAX_ATTEMPTS && !in_array($l['template_key'], ['password_reset', 'mobile_verification', 'document_correction'], true)): ?>
                 <form method="post" class="m-0">

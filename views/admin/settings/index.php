@@ -36,6 +36,10 @@ $apptHours = (int) $current['appointments']['appointment_reminder_hours'];
 <div class="portal-container">
   <?php require APP_ROOT . '/views/partials/admin-page-heading.php'; ?>
 
+  <script>
+    // A section link opens its collapsed section, not only scrolls to it.
+    (() => { const open = () => { const t = location.hash && document.getElementById(location.hash.slice(1)); if (t && t.tagName === 'DETAILS') t.open = true; }; addEventListener('hashchange', open); document.addEventListener('DOMContentLoaded', open); })();
+  </script>
   <nav class="record-nav" aria-label="Settings sections" id="admin-settings-sections">
     <?php foreach (SETTINGS_REGISTRY as $sectionKey => $section): ?><a href="#<?= e($sectionKey) ?>"><?= e($section['title']) ?></a><?php endforeach; ?>
     <a href="#requirements">Application Requirements</a><a href="#jobs">Reminder Jobs</a><a href="#server">Server</a>
@@ -44,7 +48,7 @@ $apptHours = (int) $current['appointments']['appointment_reminder_hours'];
   <?php if ($success): ?><div class="info-box" style="max-width:none" role="status"><?= e($success) ?></div><?php endif; ?>
   <?php if ($error && !$errorSection): ?><div class="auth-error mb-3" role="alert"><?= e($error) ?></div><?php endif; ?>
 
-  <div class="settings-grid">
+  <div class="settings-grid settings-stack">
   <?php foreach (SETTINGS_REGISTRY as $sectionKey => $section): ?>
     <details class="admin-editor settings-card" id="<?= e($sectionKey) ?>" <?= $sectionKey === 'general' || $errorSection === $sectionKey ? 'open' : '' ?>>
       <summary><?= e($section['title']) ?></summary>
@@ -122,8 +126,7 @@ $apptHours = (int) $current['appointments']['appointment_reminder_hours'];
       <div class="review-card settings-card">
         <div class="review-card-head"><div class="title">Renewal Reminders</div></div>
         <div style="font-size:13px;color:var(--muted);margin-bottom:14px">
-          Sends one in-app notification and one SMS to every Solo Parent whose ID expires <b>today</b> (the expiration date MSWDO staff entered from the card) — once per ID, never before the date and never repeated. A failed SMS is retried the same day. IDs with a renewal already filed and deactivated accounts are skipped; a day the system was not running is listed for MSWDO staff on the Failed Texts page (Send now) instead of being sent later. The staff dashboard also runs this check.
-          Schedule <code>cron/renewal-reminders.php</code> to run daily (Task Scheduler: <code>C:\xampp\php\php.exe</code> with that file as the argument), or run it now:
+          Texts each Solo Parent once, on the day their ID expires. Runs by itself every day; press the button to run it now.
         </div>
         <form method="post" class="mb-3">
           <?= csrf_field() ?>
@@ -151,8 +154,7 @@ $apptHours = (int) $current['appointments']['appointment_reminder_hours'];
       <div class="review-card settings-card">
         <div class="review-card-head"><div class="title">Appointment Reminders</div></div>
         <div style="font-size:13px;color:var(--muted);margin-bottom:14px">
-          Automatically texts every Solo Parent with an interview/appointment starting within <?= $apptHours ?> hour(s), once per scheduled time (rescheduling resets it). Runs via a scheduled task
-          (<code>cron/appointment-reminders.php</code>, e.g. hourly), or trigger it manually below.
+          Texts each Solo Parent whose interview is within <?= $apptHours ?> hour(s), once per interview. It runs only after it is scheduled on the server; you can also run it now.
         </div>
         <form method="post" class="mb-3">
           <?= csrf_field() ?>

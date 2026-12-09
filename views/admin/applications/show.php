@@ -24,6 +24,7 @@ $st = status_style($app['status']);
   <div class="row g-4 mt-2">
     <div class="col-12 col-lg-7">
       <?php if (isset($renewalOf)) { require APP_ROOT . '/views/partials/renewal-of.php'; } ?>
+      <?php require APP_ROOT . '/views/partials/intake-card.php'; ?>
       <div class="review-card">
         <div class="review-card-head"><div class="title" data-i18n>Personal Info</div></div>
         <div class="review-grid">

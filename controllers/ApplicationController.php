@@ -9,6 +9,7 @@ require_once __DIR__ . '/../models/Application.php';
 require_once __DIR__ . '/../models/Document.php';
 require_once __DIR__ . '/../models/Appointment.php';
 require_once __DIR__ . '/../services/PublicApplicationTrackingService.php';
+require_once __DIR__ . '/../services/ApplicationIntakeService.php';
 
 class ApplicationController extends Controller
 {
@@ -66,7 +67,13 @@ class ApplicationController extends Controller
                 $this->redirectTo(self::APPLY_URL);
             }
             csrf_require();
-            [$draft, $errors, $submitError] = $this->handleApplyAction($service, $user, $draft);
+            // Steps 1-2 (Eligibility, Valid ID) are handled first; the form's own steps open once they are done.
+            $intro = $this->handleIntroAction($service, $user, $draft);
+            if ($intro !== null) {
+                [$draft, $errors] = $intro;
+            } elseif (ApplicationIntakeService::current($draft) === 'done' || ($_POST['action'] ?? '') === 'discard_draft') {
+                [$draft, $errors, $submitError] = $this->handleApplyAction($service, $user, $draft);
+            }
         }
         $draftInfo = $service->draftSummary($user);
 
@@ -100,7 +107,15 @@ class ApplicationController extends Controller
         }
         $errCount = count($errors);
 
+        $introStep = ApplicationIntakeService::current($draft);
+        $intake = new ApplicationIntakeService($this->pdo);
         return ['view' => 'application/create.php', 'data' => [
+            'introStep' => $introStep,
+            'recentCheck' => $introStep === 'eligibility' && empty($draft['eligibility']) ? $intake->recentAnswers((int) $user['id']) : null,
+            'circumstances' => EligibilityService::circumstances(),
+            'idLocks' => ApplicationIntakeService::locks($draft),
+            'canTypeManually' => ApplicationIntakeService::canTypeManually($draft) || ApplicationIntakeService::readerMissing(),
+            'readerMissing' => ApplicationIntakeService::readerMissing(),
             'draft' => $draft,
             'errors' => $errors,
             'submitError' => $submitError,
@@ -118,6 +133,124 @@ class ApplicationController extends Controller
             'draftSavedAt' => $draftInfo['updatedAt'] ?? null,
             'flashMessage' => take_flash(),
         ]];
+    }
+
+    /**
+     * Actions of steps 1-2 (Eligibility, Valid ID), and the step bar's links to them. Returns null when the POST is not one of
+     * them (the form's own steps handle it); otherwise [draft, errors], redirecting on success.
+     * @return ?array{0: array, 1: array}
+     */
+    private function handleIntroAction(ApplicationService $service, array $user, array $draft): ?array
+    {
+        $action = (string) ($_POST['action'] ?? '');
+        $intake = new ApplicationIntakeService($this->pdo);
+        $current = ApplicationIntakeService::current($draft);
+        $back = self::APPLY_URL;
+        $save = function (array $draft) use ($service, $user, $back): void {
+            $service->saveDraft($user, $draft);
+            $this->redirectTo($back);
+        };
+
+        // The step bar: back to step 1 or 2 from anywhere (the form's current step is kept as typed).
+        if (isset($_POST['goto_intro'])) {
+            $target = (string) $_POST['goto_intro'];
+            if (ctype_digit((string) ($_POST['wizard_step'] ?? '')) && (int) $_POST['wizard_step'] === (int) $draft['step'] && $current === 'done') {
+                $draft = $service->collectStepInput((int) $draft['step'], $draft, $_POST);
+            }
+            if ($target === 'eligibility' || ($target === 'valid_id' && !empty($draft['eligibility']) && empty($draft['eligibility']['stopped']) && ValidIdVerificationService::enabled())) {
+                $draft['intro'] = $target;
+                $draft['introReview'] = true; // shows the saved answer or result with Continue, instead of asking again
+            }
+            $save($draft);
+        }
+        if ($current === 'done' && !in_array($action, ['intro_continue'], true)) {
+            return null;
+        }
+        if ($action === 'save_draft') {
+            $service->saveDraft($user, $draft);
+            flash('Your application draft is saved. Continue it any time from your dashboard or the Apply tab.');
+            $this->redirectTo('applicant/dashboard.php?section=application');
+        }
+        if ($action === 'discard_draft') {
+            return null;
+        }
+
+        switch ($action) {
+            case 'elig_submit':
+                $answers = (new EligibilityService($this->pdo))->normalizeAnswers($_POST);
+                if ((new EligibilityService($this->pdo))->missingAnswers($answers)) {
+                    return [$draft, ['eligibility' => 'Please answer all three questions to continue.']];
+                }
+                unset($draft['introReview'], $draft['eligibilityEdit']);
+                [$draft] = $intake->applyAnswers($user, $draft, $answers);
+                $save($draft);
+                break;
+            case 'elig_use_saved':
+                $recent = $intake->recentAnswers((int) $user['id']);
+                if ($recent) {
+                    unset($draft['introReview'], $draft['eligibilityEdit']);
+                    [$draft] = $intake->applyAnswers($user, $draft, $recent['answers'], (int) $recent['id'], (string) $recent['checkedAt']);
+                }
+                $save($draft);
+                break;
+            case 'elig_change':
+                $draft['eligibilityEdit'] = true;
+                unset($draft['introReview']);
+                $draft['intro'] = 'eligibility';
+                $save($draft);
+                break;
+            case 'intro_continue':
+                // From a step shown again through the step bar: go on without changing anything.
+                unset($draft['introReview'], $draft['eligibilityEdit']);
+                if ($current === 'eligibility' && !empty($draft['eligibility']) && empty($draft['eligibility']['stopped'])) {
+                    $draft['intro'] = ApplicationIntakeService::afterEligibility($draft);
+                } elseif ($current === 'valid_id' && in_array($draft['validId']['status'] ?? null, ['verified', 'manual'], true)) {
+                    $draft['intro'] = 'done';
+                }
+                $save($draft);
+                break;
+            case 'id_verify':
+                if ($current !== 'valid_id') {
+                    $save($draft);
+                }
+                if (empty($_POST['id_consent'])) {
+                    return [$draft, ['valid_id' => 'Tick the box to agree that MSWDO stores this ID photo for your application.']];
+                }
+                $file = null;
+                foreach (['valid_id_camera', 'valid_id_upload'] as $input) {
+                    if (isset($_FILES[$input]) && is_array($_FILES[$input]) && ($_FILES[$input]['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                        $file = $_FILES[$input];
+                    }
+                }
+                if ($file === null) {
+                    return [$draft, ['valid_id' => 'Take a photo of your ID or choose a photo to upload.']];
+                }
+                [$draft, $uploadError] = $intake->verifyId($user, $draft, (string) ($_POST['id_type'] ?? ''), $file, $service->draftDir((int) $user['id']), $service->files());
+                if ($uploadError !== null) {
+                    return [$draft, ['valid_id' => $uploadError]];
+                }
+                unset($draft['introReview']);
+                $save($draft);
+                break;
+            case 'id_again':
+                // Use a different photo or ID. Failed tries keep counting.
+                $draft['validId']['status'] = null;
+                $draft['validId']['result'] = null;
+                $draft['intro'] = 'valid_id';
+                unset($draft['introReview']);
+                $save($draft);
+                break;
+            case 'id_manual':
+                if (ApplicationIntakeService::canTypeManually($draft) || ApplicationIntakeService::readerMissing()) {
+                    $draft['validId']['status'] = 'manual';
+                    $draft['intro'] = 'done';
+                    $draft['fullName'] = (string) $user['full_name'];
+                    audit_log($this->pdo, (int) $user['id'], $user['full_name'], $user['role'], 'Valid ID Check', 'user', (int) $user['id'], 'Details typed manually after ' . (int) ($draft['validId']['tries'] ?? 0) . ' failed tries');
+                }
+                $save($draft);
+                break;
+        }
+        return [$draft, []];
     }
 
     /** php.ini post_max_size in bytes; 0 means no limit (or an unreadable value). */
@@ -271,7 +404,8 @@ class ApplicationController extends Controller
                     $service->saveDraft($user, $draft);
                     return [$draft, $e->errors, null];
                 } catch (DomainException $e) {
-                    $this->redirectTo($applyUrl); // shows the "you already have an application" page
+                    flash($e->getMessage());
+                    $this->redirectTo($applyUrl); // shows the "you already have an application" page, or step 1-2 when they are not finished
                 } catch (Throwable $e) {
                     error_log('Application submission failed: ' . $e->getMessage());
                     $service->saveDraft($user, $draft);

@@ -9,6 +9,7 @@ require_once __DIR__ . '/SMSService.php';
 require_once __DIR__ . '/EmergencyContactService.php';
 require_once __DIR__ . '/CategoryCivilStatus.php';
 require_once __DIR__ . '/SoloParentChildRules.php';
+require_once __DIR__ . '/ApplicationIntakeService.php';
 
 /**
  * Thrown by ApplicationService::submit() when a required supporting document is missing, invalid or no
@@ -86,7 +87,7 @@ class ApplicationService
             'documents' => [],
             'docErrors' => [],
             'consent' => false,
-        ] + EmergencyContactService::draftFields();
+        ] + ApplicationIntakeService::freshFields() + EmergencyContactService::draftFields();
     }
 
     /** The applicant's saved draft, or a fresh one pre-filled from their profile. */
@@ -97,11 +98,20 @@ class ApplicationService
             return $this->freshDraft($user);
         }
         $draft = $saved['data'] + $this->freshDraft($user);
+        if (!isset($saved['data']['intro'])) {
+            $draft['intro'] = 'eligibility'; // a draft started before the Eligibility and Valid ID steps opens at step 1
+        }
         $draft['documents'] = $this->rebuiltStagedFiles($draft['documents'] ?? [], (int) $user['id']);
         $draft['docErrors'] = []; // upload errors belong to the request that produced them
         $draft['step'] = min(4, max(1, (int) $draft['step']));
         $draft['highestStep'] = self::furthestStep($draft);
         $draft['contact'] = (string) ($user['mobile'] ?? ''); // always the confirmed account number, see collectStepInput()
+        $draft['accountName'] = (string) ($user['full_name'] ?? '');
+        // The staged ID photo: only a name this system generates, inside this applicant's own draft folder.
+        $idFile = $draft['validId']['file'] ?? null;
+        $idName = is_array($idFile) ? basename((string) ($idFile['stored_name'] ?? '')) : '';
+        $draft['validId'] = (is_array($draft['validId'] ?? null) ? $draft['validId'] : []) + ApplicationIntakeService::freshValidId();
+        $draft['validId']['file'] = preg_match('/\A[a-f0-9]{32}\.(?:jpe?g|png)\z/', $idName) ? ['stored_name' => $idName, 'path' => $this->draftDir((int) $user['id']) . '/' . $idName] + $idFile : null;
         return $draft;
     }
 
@@ -198,7 +208,11 @@ class ApplicationService
             return null;
         }
         $step = min(4, max(1, (int) ($saved['data']['step'] ?? 1)));
-        return ['step' => $step, 'stepLabel' => self::STEP_META[$step][0], 'updatedAt' => $saved['updated_at']];
+        $intro = isset($saved['data']['intro']) ? ApplicationIntakeService::current($saved['data']) : 'eligibility';
+        $label = ['eligibility' => 'Eligibility', 'valid_id' => 'Valid ID'][$intro] ?? self::STEP_META[$step][0];
+        $withId = ValidIdVerificationService::enabled();
+        $shown = ['eligibility' => 1, 'valid_id' => 2][$intro] ?? $step + ($withId ? 2 : 1);
+        return ['step' => $step, 'screenStep' => $shown, 'totalSteps' => $withId ? 6 : 5, 'stepLabel' => $label, 'updatedAt' => $saved['updated_at']];
     }
 
     public function draftDir(int $userId): string
@@ -243,6 +257,8 @@ class ApplicationService
                 $draft[$f] = '';
             }
             $draft['categoryId'] = ctype_digit($str($post['categoryId'] ?? '')) ? (int) $post['categoryId'] : null;
+            // Name and birthdate from a verified valid ID, and the category from the eligibility answer, cannot be changed here.
+            $draft = ApplicationIntakeService::lockFields($draft);
         }
         if ($step === 2) {
             $children = [];
@@ -527,6 +543,18 @@ class ApplicationService
         if ($this->blockingApplication($user)) {
             throw new DomainException('You already have an active application.');
         }
+        if ($problem = ApplicationIntakeService::submitProblem($draft)) {
+            throw new DomainException($problem);
+        }
+        $draft['accountName'] = (string) $user['full_name'];
+        $draft = ApplicationIntakeService::lockFields($draft);
+        // CREATE TABLE ends any open transaction in MySQL, so the table is made (once) before the submission's transaction starts.
+        ValidIdVerificationService::ensureTable($this->pdo);
+        // The ID number may have been used by another account since this draft was verified (two drafts at once).
+        $idNumber = ($draft['validId']['status'] ?? null) === 'verified' ? (string) ($draft['validId']['result']['fields']['id_number'] ?? '') : '';
+        if ($idNumber !== '' && (new ValidIdVerificationService($this->pdo))->numberUsedElsewhere($idNumber, (int) $user['id'])) {
+            throw new DomainException('This ID is already used by another account. Please contact MSWDO.');
+        }
         $draft['contact'] = (string) $user['mobile'];
         // Only documents required for the chosen category go in (the category may have changed after uploading).
         $allowed = array_column($this->documentRequirements($draft), 'doc_key');
@@ -603,6 +631,7 @@ class ApplicationService
             }
             $this->syncProfileFromDraft($user, $draft);
             $moved = $this->storeDraftDocuments($applicationId, $draft['documents'], $user);
+            $moved += (new ApplicationIntakeService($this->pdo))->storeWithApplication($applicationId, $user, $draft, $this);
             $this->applications->addHistory($applicationId, 'Pending Review', 'Application submitted online.', $draft['fullName'], (int) $user['id']);
 
             $this->pdo->commit();

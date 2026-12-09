@@ -374,6 +374,11 @@ class InterviewBookingService
                 $this->pdo->rollBack();
                 return 'Choose today or a later date.';
             }
+            // "Right now" is allowed (a walk-in); an earlier time today is not, the Solo Parent could never come to it.
+            if ($time !== null && $date === $today->format('Y-m-d') && $time < (new DateTimeImmutable('now', new DateTimeZone('Asia/Manila')))->format('H:i')) {
+                $this->pdo->rollBack();
+                return 'That time has already passed. Choose the time now or later.';
+            }
             if ($date > $today->modify('+' . self::STAFF_WINDOW_DAYS . ' days')->format('Y-m-d')) {
                 $this->pdo->rollBack();
                 return 'That date is too far ahead. Choose an earlier date.';

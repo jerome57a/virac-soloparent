@@ -3,6 +3,20 @@
 require_once APP_ROOT . '/services/CategoryCivilStatus.php';
 require_once APP_ROOT . '/includes/icons.php';
 $categoryRefit = $categoryRefit ?? false;
+// Locked by steps 1-2: name and birthdate from a verified valid ID (the name also when typed manually), the category from the eligibility answer.
+$idLocks = $idLocks ?? ['fullName' => false, 'birthdate' => false, 'category' => false];
+$idStatus = $draft['validId']['status'] ?? null;
+$idFields = $draft['validId']['result']['fields'] ?? [];
+$lockTag = fn(string $text) => '<span class="intake-lock-tag">' . ui_icon('lock', 12) . '<span data-i18n>' . e($text) . '</span></span>';
+$lockedCategory = $idLocks['category'] ? (int) $draft['categoryId'] : null;
+$lockedCategoryRow = null;
+foreach ($categories as $c) {
+    if ((int) $c['id'] === $lockedCategory) {
+        $lockedCategoryRow = $c;
+    }
+}
+// With the category fixed, only the civil statuses that fit it are offered.
+$civilChoices = $lockedCategoryRow && CategoryCivilStatus::allowed($lockedCategoryRow) !== null ? CategoryCivilStatus::allowed($lockedCategoryRow) : CIVIL_STATUS_OPTIONS;
 $civilNow = (string) ($draft['civilStatus'] ?? '');
 // With a civil status chosen only the categories that fit it are listed; the ones for every civil status come last, under their own heading.
 $visibleCategories = $civilNow !== '' ? CategoryCivilStatus::filter($categories, $civilNow) : $categories;
@@ -22,6 +36,14 @@ $fieldAccessibility = function (string $key, string $hintId = '') use ($errors):
   <input type="hidden" name="wizard_step" value="1">
   <input type="hidden" name="action" value="continue">
 
+  <?php if ($idStatus === 'verified'): ?>
+    <div class="intake-note is-ok" role="note"><?= ui_icon('shield-check', 18) ?><span data-i18n>Your name and birthdate come from your verified valid ID and cannot be changed here.</span></div>
+    <?php if (empty($idFields['virac'])): ?><div class="intake-note is-warn" role="note"><?= ui_icon('info', 18) ?><span data-i18n>The address on your ID is outside Virac. Enter your current address below; MSWDO will check it with your barangay certificate.</span></div>
+    <?php else: ?><div class="intake-note is-ok" role="note"><?= ui_icon('house', 18) ?><span data-i18n>Residence confirmed by your valid ID (Virac).</span></div><?php endif; ?>
+  <?php elseif ($idStatus === 'manual'): ?>
+    <div class="intake-note is-warn" role="note"><?= ui_icon('info', 18) ?><span data-i18n>Your valid ID was not verified by the system. Your name stays as on your account; MSWDO will check your ID at the interview.</span></div>
+  <?php endif; ?>
+
   <section class="personal-info-card" aria-labelledby="personal-details-heading">
     <header class="personal-info-card-head">
       <span class="personal-info-section-number" aria-hidden="true">01</span>
@@ -29,13 +51,13 @@ $fieldAccessibility = function (string $key, string $hintId = '') use ($errors):
     </header>
     <div class="field-grid personal-info-grid">
       <label class="field-label field-full" data-i18n>
-        <span data-i18n>Full name <span class="personal-required">*</span></span>
-        <input type="text" name="fullName" placeholder="e.g. Juan Dela Cruz" value="<?= e($draft['fullName']) ?>" autocomplete="name" class="<?= $invalid('fullName') ?>"<?= $fieldAccessibility('fullName') ?> data-i18n-attrs="placeholder">
+        <span data-i18n>Full name <span class="personal-required">*</span><?= $idLocks['fullName'] ? $lockTag($idStatus === 'verified' ? 'From your valid ID' : 'Account name') : '' ?></span>
+        <input type="text" name="fullName" placeholder="e.g. Juan Dela Cruz" value="<?= e($draft['fullName']) ?>" autocomplete="name"<?= $idLocks['fullName'] ? ' readonly aria-readonly="true"' : '' ?> class="<?= $invalid('fullName') ?>"<?= $fieldAccessibility('fullName') ?> data-i18n-attrs="placeholder">
         <?php if (!empty($errors['fullName'])): ?><span class="field-error" id="personal-error-fullName" data-i18n><?= e($errors['fullName']) ?></span><?php endif; ?>
       </label>
       <label class="field-label" data-i18n>
-        <span data-i18n>Birthdate <span class="personal-required">*</span></span>
-        <input type="date" name="birthdate" value="<?= e($draft['birthdate']) ?>" max="<?= e(today_iso()) ?>" autocomplete="bday" class="<?= $invalid('birthdate') ?>"<?= $fieldAccessibility('birthdate') ?>>
+        <span data-i18n>Birthdate <span class="personal-required">*</span><?= $idLocks['birthdate'] ? $lockTag('From your valid ID') : '' ?></span>
+        <input type="date" name="birthdate" value="<?= e($draft['birthdate']) ?>" max="<?= e(today_iso()) ?>" autocomplete="bday"<?= $idLocks['birthdate'] ? ' readonly aria-readonly="true"' : '' ?> class="<?= $invalid('birthdate') ?>"<?= $fieldAccessibility('birthdate') ?>>
         <?php if (!empty($errors['birthdate'])): ?><span class="field-error" id="personal-error-birthdate" data-i18n><?= e($errors['birthdate']) ?></span><?php endif; ?>
       </label>
       <label class="field-label" data-i18n>
@@ -51,7 +73,7 @@ $fieldAccessibility = function (string $key, string $hintId = '') use ($errors):
         <span data-i18n>Civil status <span class="personal-required">*</span></span>
         <select name="civilStatus" class="<?= $invalid('civilStatus') ?>"<?= $fieldAccessibility('civilStatus') ?>>
           <option value="" data-i18n>Select civil status</option>
-          <?php foreach (CIVIL_STATUS_OPTIONS as $c): ?>
+          <?php foreach ($civilChoices as $c): ?>
             <option data-i18n value="<?= e($c) ?>" <?= $draft['civilStatus'] === $c ? 'selected' : '' ?>><?= e($c) ?></option>
           <?php endforeach; ?>
         </select>
@@ -97,6 +119,15 @@ $fieldAccessibility = function (string $key, string $hintId = '') use ($errors):
       <span class="personal-info-section-number" aria-hidden="true">03</span>
       <div><h3 id="personal-category-heading" data-i18n>Solo parent category</h3><p data-i18n>Select the category that best describes your circumstances.</p></div>
     </header>
+    <?php if ($lockedCategoryRow): ?>
+    <div class="intake-locked-category">
+      <span class="intake-small" data-i18n>Category <?= $lockTag('From your eligibility answer') ?></span>
+      <b data-i18n><?= e($lockedCategoryRow['name']) ?></b>
+      <input type="hidden" name="categoryId" value="<?= (int) $lockedCategoryRow['id'] ?>">
+      <span class="field-hint" data-i18n>To change it, go back to step 1 (Eligibility) and change your answer.</span>
+      <?php if (!empty($errors['circumstance'])): ?><span class="field-error" id="personal-error-circumstance" data-i18n><?= e($errors['circumstance']) ?></span><?php endif; ?>
+    </div>
+    <?php else: ?>
     <label class="field-label" data-i18n>
       <span data-i18n>Category <span class="personal-required">*</span></span>
       <select name="categoryId" id="circumstance-select" class="<?= $invalid('circumstance') ?>"<?= $fieldAccessibility('circumstance', 'personal-category-hint') ?>>
@@ -108,6 +139,7 @@ $fieldAccessibility = function (string $key, string $hintId = '') use ($errors):
       <span class="field-hint" id="personal-category-hint" data-i18n>Your category determines the additional documents required for your application.</span>
       <?php if (!empty($errors['circumstance'])): ?><span class="field-error" id="personal-error-circumstance" data-i18n><?= e($errors['circumstance']) ?></span><?php endif; ?>
     </label>
+    <?php endif; ?>
     <div id="category-filter-status" class="cf-status" aria-live="polite">
       <span class="cf-pill" id="category-filter-pill"<?= $civilNow === '' ? ' hidden' : '' ?>><span data-i18n>Showing categories for</span> <span data-i18n><?= e($civilNow) ?></span></span>
       <div class="cf-msg cf-info" id="category-filter-msg" role="note"<?= $categoryRefit ? '' : ' hidden' ?>><?= ui_icon('info', 16) ?><span id="category-filter-msg-text" data-i18n><?= $categoryRefit ? 'The category in your saved draft no longer fits your civil status. Please choose it again.' : '' ?></span></div>

@@ -11,6 +11,6 @@ return [
     'sms.php' => ['SMS Management', 'Check message delivery, review failed messages, and manage notification templates.', 'Administration', ['SMS Logs' => 'admin-sms-logs', 'Send a Test SMS' => 'admin-sms-test', 'Notification Templates' => 'admin-sms-templates']],
     'undelivered_sms.php' => ['Texts not delivered', 'Automatic texts that did not reach the Solo Parent, usually because the internet was down. Send them again when it is back.', 'Administration', ['Not delivered' => 'admin-undelivered-sms']],
     'expiry_sms.php' => ['ID expiry SMS not sent', 'Solo Parents whose ID expired and who did not get the expiry text on that day. MSWDO staff can send it from Failed Texts.', 'Administration', ['Not sent' => 'admin-expiry-sms']],
-    'settings.php' => ['System Settings', 'Choose a settings section and save it separately. Changes are recorded in the audit log.', 'Administration', ['Settings sections' => 'admin-settings-sections', 'Reminder Jobs' => 'jobs', 'Server' => 'server']],
+    'settings.php' => ['System Settings', 'Choose a settings section and save it separately. Changes are recorded in the audit log.', 'Administration', []],
     'audit_log.php' => ['Audit Logs', 'Find who performed an action and when. Audit records are permanent and cannot be edited here.', 'Administration', ['Event category' => 'admin-audit-categories', 'Filters' => 'admin-audit-filters', 'Results' => 'admin-audit-results']],
 ];

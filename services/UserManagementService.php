@@ -150,6 +150,9 @@ class UserManagementService
         $fullName = trim((string) ($in['full_name'] ?? ''));
         $email = trim((string) ($in['email'] ?? ''));
         $mobile = trim((string) ($in['mobile'] ?? ''));
+        if ($mobile === '' && $target['role'] === 'applicant') {
+            return ['A Solo Parent needs a mobile number: it receives the texts and the password reset code.', ''];
+        }
         if ($error = $this->contactError($fullName, $email, $mobile, (int) $target['id'], true)) {
             return [$error, ''];
         }

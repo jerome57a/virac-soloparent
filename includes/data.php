@@ -54,8 +54,8 @@ function required_doc_groups(PDO $pdo): array
 function apply_steps_overview(): array
 {
     return [
-        ['n' => 1, 'title' => 'Check Eligibility', 'desc' => 'Get a preliminary result; final eligibility is assessed by MSWDO'],
-        ['n' => 2, 'title' => 'Fill Application', 'desc' => 'Complete the online form with your personal information'],
+        ['n' => 1, 'title' => 'Create an Account', 'desc' => 'Register with your mobile number, then start your application'],
+        ['n' => 2, 'title' => 'Check Eligibility and Verify Your ID', 'desc' => 'Answer three questions, then take a photo of your PhilSys ID or Driver\'s License; the system fills in your details'],
         ['n' => 3, 'title' => 'Upload Your Documents', 'desc' => 'Upload a file for each required document; MSWDO staff review each file and may ask you to replace it'],
         ['n' => 4, 'title' => 'Track & Claim', 'desc' => 'Track your application, attend the scheduled interview and document review, and claim your ID when notified'],
     ];

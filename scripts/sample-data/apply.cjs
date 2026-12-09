@@ -48,23 +48,45 @@ const click = async (page, value) => {
   // Wait for the new page itself (the form posts and the server redirects), not just the current one.
   await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.locator(`button[name=action][value=${value}]`).first().click()]);
 };
-const stepOf = async page => Number(await page.locator('input[name=wizard_step]').first().getAttribute('value').catch(() => '0')) || 0;
+// The form's own steps are 1-4; the two steps in front of them (Eligibility, Valid ID) report 'eligibility' and 'valid_id'.
+const stepOf = async page => {
+  const v = await page.locator('input[name=wizard_step]').first().getAttribute('value').catch(() => '0');
+  return v === 'eligibility' || v === 'valid_id' ? v : (Number(v) || 0);
+};
+const fillIfEditable = async (page, selector, value) => { const el = page.locator(selector); if (await el.count() && await el.isEditable()) await el.fill(value); };
 async function errorsOn(page) { return (await page.locator('.field-error:visible, .auth-error:visible').allInnerTexts()).join(' | '); }
 
 async function apply(page, row) {
   await page.goto(base + 'applicant/dashboard.php?section=apply');
   if ((await stepOf(page)) === 0) return null;   // no wizard: this Solo Parent already has an application
-  for (let guard = 0; guard < 12; guard++) {
+  for (let guard = 0; guard < 20; guard++) {
     const step = await stepOf(page);
     if (step === 0) break;
-    if (step === 1) {
-      await page.fill('input[name=fullName]', row.full_name);
+    if (guard === 19) throw new Error(row.key + ': the application form did not finish');
+    if (step === 'eligibility') {
+      // Step 1: resident of Virac, the situation that is this row's category, and a qualifying child.
+      if (await page.locator('button[value=elig_change]').count() && !(await page.locator('input[name=circ]').count())) { await click(page, 'elig_change'); continue; }
+      await page.locator('input[name=resident][value="Yes"]').check({ force: true });
+      const situation = page.locator(`input[name=circ][data-category-id="${row.category_id}"]`);
+      await (await situation.count() ? situation : page.locator(`input[name=circ][value="I'm not sure"]`)).check({ force: true });
+      await page.locator('input[name=child][value="Yes"]').check({ force: true });
+      await click(page, 'elig_submit');
+    } else if (step === 'valid_id') {
+      // Step 2: sample people have no real ID. Three photos that are not IDs, then "Type my details instead".
+      // (Faster: switch System Settings → Valid ID Check off while loading sample data.)
+      if (await page.locator('button[value=id_manual]').count()) { await click(page, 'id_manual'); continue; }
+      await page.locator('input[name=id_type][value=philsys]').check({ force: true });
+      await page.setInputFiles('input[name=valid_id_upload]', picture());
+      await page.locator('input[name=id_consent]').check({ force: true });
+      await click(page, 'id_verify');
+    } else if (step === 1) {
+      await fillIfEditable(page, 'input[name=fullName]', row.full_name);   // locked to the account name after step 2
       await page.fill('input[name=barangay]', row.barangay);
       await page.fill('input[name=address]', row.address);
-      await page.fill('input[name=birthdate]', row.birthdate);
+      await fillIfEditable(page, 'input[name=birthdate]', row.birthdate);
       await page.selectOption('select[name=sex]', row.sex);
       await page.selectOption('select[name=civilStatus]', row.civil_status);
-      await page.selectOption('select[name=categoryId]', row.category_id);
+      if (await page.locator('select[name=categoryId]').count()) await page.selectOption('select[name=categoryId]', row.category_id); // else fixed by step 1
       await click(page, 'continue');
     } else if (step === 2) {
       while ((await page.locator('input[name="child_name[]"]').count()) < row.kids.length) await click(page, 'add_child');
@@ -89,7 +111,7 @@ async function apply(page, row) {
       await click(page, 'submit');
     }
     const after = await stepOf(page);
-    if (after === step && step !== 0) throw new Error(`${row.key}: stuck on step ${step}: ${await errorsOn(page)}`);
+    if (after === step && step !== 0 && step !== 'valid_id') throw new Error(`${row.key}: stuck on step ${step}: ${await errorsOn(page)}`);
   }
   const text = await page.locator('body').innerText();
   if (!/VIRAC-SP-\d{4}-\d{4}/.test(text)) throw new Error(row.key + ': no reference number after submitting');

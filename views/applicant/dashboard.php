@@ -82,7 +82,7 @@ $welcomeText = !empty($isFirstLogin) ? 'Welcome' : 'Welcome back';
           <h2 class="dash-card-label dash-home-application-heading" data-i18n>Current Application <span class="doc-tag" data-i18n><?= $latestApplication['type'] === 'renewal' ? 'RENEWAL' : 'NEW' ?></span></h2>
           <div class="dash-status-row">
             <div>
-              <div class="dash-home-reference" data-i18n>Reference: <span><?= e($latestApplication['reference_no']) ?></span></div>
+              <div class="dash-home-reference" data-i18n><?= $latestApplication['type'] === 'renewal' ? 'Renewal reference:' : 'Reference:' ?> <span><?= e($latestApplication['reference_no']) ?></span></div>
               <div class="dash-status-cat" data-i18n><?= e($latestApplication['category_name']) ?> · Submitted <?= e(date('M j, Y', strtotime($latestApplication['submitted_at']))) ?></div>
             </div>
             <div class="status-pill dash-home-status" style="background:<?= e($st['bg']) ?>;color:<?= e($st['color']) ?>" data-i18n><?= e($latestApplication['status']) ?></div>
@@ -130,21 +130,7 @@ $welcomeText = !empty($isFirstLogin) ? 'Welcome' : 'Welcome back';
         <div class="dash-card">
           <h2 class="dash-card-label" data-i18n>Get started with your application</h2>
           <p class="dash-home-body" data-i18n>Complete your personal and family details, upload the required documents, and submit your application.</p>
-          <?php if ($eligibilityCheck): ?>
-            <div style="font-size:14px;color:var(--ink);margin:8px 0 4px">
-              Your preliminary eligibility check (<?= e(date('M j, Y', strtotime($eligibilityCheck['checkedAt']))) ?>):
-              <?php if (($eligibilityCheck['result']['status'] ?? '') === 'NEEDS_GUIDANCE'): ?>
-                <span class="status-pill" style="background:#fdf1d6;color:#7a5f12" data-i18n>MSWDO guidance needed</span>
-              <?php elseif ($eligibilityCheck['result']['eligible']): ?>
-                <span class="status-pill" style="background:#dcf3e2;color:#1c7a3f" data-i18n>May be eligible</span>
-              <?php else: ?>
-                <span class="status-pill" style="background:#fdf1d6;color:#7a5f12" data-i18n>May not meet the criteria</span>
-              <?php endif; ?>
-            </div>
-            <div style="font-size:12px;color:var(--faint);margin-bottom:14px" data-i18n>Preliminary only — final eligibility is decided by MSWD.</div>
-          <?php else: ?>
             <div style="font-size:14px;color:var(--muted);margin:8px 0 14px" data-i18n>Start your Solo Parent ID application online in a few easy steps.</div>
-          <?php endif; ?>
           <div class="d-flex flex-wrap gap-2">
             <a href="<?= base_url('applicant/dashboard.php?section=apply') ?>" class="btn-navy text-decoration-none dash-card-link" data-i18n>Start Application</a>
           </div>
@@ -170,6 +156,8 @@ $welcomeText = !empty($isFirstLogin) ? 'Welcome' : 'Welcome back';
           <?php elseif ($canBookAppointment): ?>
             <p class="dash-home-body" data-i18n>MSWDO will arrange your interview after all required documents are uploaded and verified. Replace any document that needs correction; MSWDO staff must verify the replacement before your interview can be scheduled. You can view your interview schedule in your account.</p>
             <a href="?section=appointment" class="btn-navy text-decoration-none dash-card-link" data-i18n>View Interview Status</a>
+          <?php elseif ($latestApplication && in_array($latestApplication['status'], ['Approved', 'ID Released'], true)): ?>
+            <div class="dash-home-empty"><h3 data-i18n>Interview completed</h3><p data-i18n><?= $latestApplication['status'] === 'Approved' ? 'Your application is approved. See My Solo Parent ID for when to collect your ID.' : 'Your Solo Parent ID has been released.' ?></p></div>
           <?php else: ?>
             <div class="dash-home-empty"><h3 data-i18n>No upcoming appointment</h3><p data-i18n>MSWDO will notify you when your interview is scheduled.</p></div>
           <?php endif; ?>

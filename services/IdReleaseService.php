@@ -302,7 +302,7 @@ class IdReleaseService
              FROM id_release_schedules r
              JOIN applications a ON a.id = r.application_id AND a.status = 'Approved'
              JOIN users u ON u.id = a.user_id
-             WHERE r.released_at IS NULL AND r.scheduled_at < NOW()
+             WHERE r.released_at IS NULL AND r.scheduled_at < CURDATE()
              ORDER BY r.scheduled_at ASC LIMIT " . max(1, $limit)
         );
         $stmt->execute();

@@ -4,9 +4,9 @@ require_once __DIR__ . '/Model.php';
 /** Read side of sms_logs plus the admin-editable sms_templates (writes to sms_logs go through services/SMSService.php). */
 class SmsLog extends Model
 {
-    /** Filter key => SQL condition. 'test' = logged in test mode (never sent); 'skipped' is its old name, kept for links. */
+    /** Filter key => SQL condition. 'sent' = really sent; 'test' = only recorded (test mode or a sample account), never sent; 'skipped' is its old name, kept for links. */
     private const FILTERS = [
-        'sent' => "s.status = 'SENT'",
+        'sent' => "s.status = 'SENT' AND s.test_mode = 0",
         'test' => "s.status = 'SENT' AND s.test_mode = 1",
         'skipped' => "s.status = 'SENT' AND s.test_mode = 1",
         'failed' => "s.status = 'FAILED'",

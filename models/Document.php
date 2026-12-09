@@ -9,11 +9,13 @@ class Document extends Model
 
     /** Requirements that were removed but may still have uploads on older applications: shown with a readable name, never required. */
     public const RETIRED_LABELS = ['photo1x1' => 'Two 1x1 ID pictures (uploaded before; now brought to the interview)'];
+    /** Documents the system adds itself (not a configured requirement): the valid ID photo of a new application. */
+    public const SYSTEM_LABELS = ['validId' => 'Valid ID (PhilSys National ID or Driver\'s License)'];
 
     /** A readable name for a document whose requirement no longer exists. */
     public static function fallbackLabel(string $docKey, ?string $stored = null): string
     {
-        return self::RETIRED_LABELS[$docKey] ?? ($stored !== null && $stored !== '' && $stored !== $docKey ? $stored : $docKey);
+        return self::RETIRED_LABELS[$docKey] ?? self::SYSTEM_LABELS[$docKey] ?? ($stored !== null && $stored !== '' && $stored !== $docKey ? $stored : $docKey);
     }
 
     /** A staff-accepted physical document is already satisfied even if its declaration was unchecked. */

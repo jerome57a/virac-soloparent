@@ -739,3 +739,21 @@ CREATE TABLE IF NOT EXISTS sample_records (
   UNIQUE KEY uq_sample (kind, ref_id),
   KEY idx_sample_mobile (mobile)
 ) ENGINE=InnoDB;
+
+-- Eligibility answers, flags for staff and the valid ID result of each new application (services/ValidIdVerificationService.php).
+CREATE TABLE application_intake (
+  application_id   INT NOT NULL PRIMARY KEY,
+  user_id          INT NOT NULL,
+  eligibility_json TEXT NULL,                       -- the three answers and when they were given
+  flags_json       TEXT NULL,                       -- not_resident, unclear, address_outside_virac
+  id_type          VARCHAR(20) NULL,                -- philsys | drivers
+  id_number        VARCHAR(40) NULL,
+  id_status        VARCHAR(20) NULL,                -- verified | not_verified (typed manually) | NULL (step off)
+  id_tries         TINYINT NOT NULL DEFAULT 0,
+  id_fields_json   TEXT NULL,                       -- what was read
+  id_checks_json   TEXT NULL,                       -- each check and its result
+  id_document_id   INT NULL,                        -- the ID photo (application_documents, doc_key validId)
+  created_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_intake_id_number (id_number),
+  CONSTRAINT fk_intake_app FOREIGN KEY (application_id) REFERENCES applications(id) ON DELETE CASCADE
+) ENGINE=InnoDB;

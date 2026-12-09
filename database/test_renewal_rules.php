@@ -119,11 +119,11 @@ try {
         ['name' => '', 'birthdate' => ''],
     ]];
     $draft = $service->collectStepInput(1, $draft, $post, $source);
-    sa_assert($draft['civilStatus'] === 'Widowed' && count($draft['children']) === 2 && !isset($draft['children'][1]['disability']), 'Civil status and children must be taken from the form; a posted disability tick is ignored; blank rows dropped.');
+    sa_assert($draft['civilStatus'] === (string) $source['civil_status'] && count($draft['children']) === 2 && !isset($draft['children'][1]['disability']), 'Civil status and children must be taken from the form; a posted disability tick is ignored; blank rows dropped.');
     sa_assert(!in_array(SoloParentChildRules::PROOF_KEY, array_column($service->documentRequirements($source, $draft), 'doc_key'), true), 'A renewal never asks for a disability proof.');
     $bad = $service->collectStepInput(1, $service->freshDraft($source), ['civilStatus' => 'Engaged', 'children' => [['name' => 'X', 'birthdate' => '2999-01-01']]], $source);
     $errors = $service->validateStep(1, $bad);
-    sa_assert(isset($errors['civilStatus']) && isset($errors['children']), 'An unknown civil status and a future birthdate must be refused: ' . json_encode(array_keys($errors)));
+    sa_assert($bad['civilStatus'] === (string) $source['civil_status'] && !isset($errors['civilStatus']) && isset($errors['children']), 'A posted civil status is ignored (it stays as on the ID); a future birthdate is refused: ' . json_encode(array_keys($errors)));
     $none = $service->collectStepInput(1, $service->freshDraft($source), ['children' => [['name' => '', 'birthdate' => '']]], $source);
     sa_assert(isset($service->validateStep(1, $none)['children']), 'At least one child must be listed.');
 

@@ -176,7 +176,7 @@ $empty = fn(string $text) => '<div style="font-size:13px;color:var(--muted)">' .
         <thead><tr><th>Application</th><th>Status</th><th>Sent</th><th>Reschedules</th><th>Details</th></tr></thead>
         <tbody>
           <?php foreach ($invitations as $inv):
-              $invLabels = ['OPEN' => ['Open', '#dcf3e2', '#1c7a3f', 'Waiting for the Solo Parent to choose a date.'], 'BOOKED' => ['Booked', '#dce8f5', '#1b3a6b', 'The Solo Parent chose a date (see Appointments above).'], 'CLOSED' => ['Closed', '#f1f1f1', '#555', '']];
+              $invLabels = ['OPEN' => ['Open', '#dcf3e2', '#1c7a3f', 'Waiting for the Solo Parent to choose a date.'], 'BOOKED' => ['Booked', '#dce8f5', '#1b3a6b', 'An interview date is booked (see Appointments above).'], 'CLOSED' => ['Closed', '#f1f1f1', '#555', '']];
               [$il, $ibg, $ifg, $itext] = $invLabels[$inv['status']] ?? ['—', '#f1f1f1', '#555', ''];
           ?>
             <tr>

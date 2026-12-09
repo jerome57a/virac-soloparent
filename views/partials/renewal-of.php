@@ -13,6 +13,7 @@
       <div class="title" data-i18n>Renewal of <a href="<?= application_url($staff, (int) $renewalOf['id']) ?>"><?= e($renewalOf['reference_no']) ?></a></div>
       <span style="font-size:12px;color:var(--muted)"><?= e($renewalOf['status']) ?><?= $renewalOf['id_expires_at'] ? ' · expire' . ($renewalOf['id_expires_at'] < date('Y-m-d') ? 'd ' : 's ') . e(format_date_long($renewalOf['id_expires_at'])) : '' ?></span>
     </div>
+    <div style="font-size:14px;color:var(--ink);margin-bottom:8px"><span data-i18n>ID number to put on the new card (it stays the same):</span> <b class="ref-no" translate="no"><?= e(id_number($renewalOf)) ?></b></div>
     <?php if (!$renewalChanges): ?>
       <div style="font-size:13px;color:var(--muted)" data-i18n>No changes from the previous record.</div>
     <?php else: ?>

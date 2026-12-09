@@ -84,7 +84,7 @@ $exportQuery = fn(string $output) => base_url($basePath) . '?' . http_build_quer
         <thead><tr><?php foreach ($columns as [$label, $format]): ?><th scope="col" class="<?= $format === 'int' ? 'num' : '' ?>"><?= e($label) ?></th><?php endforeach; ?></tr></thead>
         <tbody>
           <?php foreach ($rows as $row): ?>
-            <tr><?php foreach ($columns as $key => [, $format]): ?><td class="<?= $format === 'int' ? 'num' : '' ?>"><?= e(ReportService::formatCell($row[$key] ?? null, $format, $row)) ?></td><?php endforeach; ?></tr>
+            <tr><?php foreach ($columns as $key => [, $format]): ?><td class="<?= $format === 'int' ? 'num' : '' ?><?= in_array($key, ['reference_no', 'renews', 'mobile'], true) ? ' report-keep' : '' ?>"><?= e(ReportService::formatCell($row[$key] ?? null, $format, $row)) ?></td><?php endforeach; ?></tr>
           <?php endforeach; ?>
         </tbody>
         <?php if ($totals): ?>

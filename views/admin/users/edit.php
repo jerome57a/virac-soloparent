@@ -48,7 +48,7 @@ $userIcon = require APP_ROOT . '/includes/user-management-icons.php';
       <input type="hidden" name="action" value="update">
       <label class="user-label" data-i18n>Full name<input class="form-control" type="text" name="full_name" value="<?= e($target['full_name']) ?>" maxlength="150" required></label>
       <label class="user-label"><span><span data-i18n>Email address</span> <span class="opt" data-i18n>(optional)</span></span><input class="form-control" type="email" name="email" value="<?= e($target['email']) ?>" maxlength="150"></label>
-      <label class="user-label" data-i18n>Mobile number <span class="opt">(optional)</span><input class="form-control" type="text" name="mobile" value="<?= e($target['mobile']) ?>" placeholder="09XXXXXXXXX" maxlength="20"></label>
+      <?php $mobileNeeded = $target['role'] === 'applicant'; ?><label class="user-label"><span><span data-i18n>Mobile number</span><?php if (!$mobileNeeded): ?> <span class="opt" data-i18n>(optional)</span><?php endif; ?></span><input class="form-control" type="tel" name="mobile" value="<?= e($target['mobile']) ?>" placeholder="09XXXXXXXXX" maxlength="20" <?= $mobileNeeded ? 'required' : '' ?>><?php if ($mobileNeeded): ?><span class="opt" data-i18n>Needed for texts and password reset.</span><?php endif; ?></label>
       <?php if (!empty($target['username'])): ?>
       <div style="font-size:12px;color:var(--faint)">The username <b><?= e($target['username']) ?></b> can't be changed.</div>
       <?php endif; ?>

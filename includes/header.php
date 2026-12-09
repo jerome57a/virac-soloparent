@@ -146,11 +146,6 @@ if (!empty($staff)) {
       <span data-i18n><?= !empty($user) ? 'Dashboard' : 'Home' ?></span>
     </a>
 
-    <a href="<?= base_url('eligibility.php') ?>" class="nav-drawer-link nav-drawer-link-icon <?= $navScript === 'eligibility.php' ? 'active" aria-current="page' : '' ?>">
-      <svg aria-hidden="true" focusable="false" class="nav-drawer-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-      <span data-i18n>Eligibility Checker</span>
-    </a>
-
     <?php // Signed-in applicants apply inside their dashboard layout; visitors get the public log-in prompt. ?>
     <a href="<?= base_url(!empty($user) ? 'applicant/dashboard.php?section=apply' : 'portal.php?tab=apply') ?>" class="nav-drawer-link nav-drawer-link-icon <?= $navOnPortal && ($tab ?? '') === 'apply' ? 'active" aria-current="page' : '' ?>">
       <svg aria-hidden="true" focusable="false" class="nav-drawer-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>

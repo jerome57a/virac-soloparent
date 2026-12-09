@@ -31,6 +31,13 @@ const SETTINGS_REGISTRY = [
                 'options' => ['jpg' => 'JPG / JPEG image', 'png' => 'PNG image', 'pdf' => 'PDF document']],
         ],
     ],
+    'intake' => [
+        'title' => 'Valid ID Check',
+        'note' => 'New applications start with the eligibility questions, then a photo of a PhilSys ID or Driver\'s License that the system reads and checks automatically (Tesseract OCR). Renewals are not affected.',
+        'keys' => [
+            'valid_id_check' => ['label' => 'Ask for a valid ID at the start of every new application (read and verified automatically)', 'type' => 'bool', 'default' => '1'],
+        ],
+    ],
     'appointments' => [
         'title' => 'Appointments',
         'note' => 'Solo Parents choose their own interview day after MSWDO staff send an invitation. These rules decide which days are offered and the hours used for cancellation deadlines.',

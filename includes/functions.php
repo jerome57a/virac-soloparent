@@ -388,6 +388,26 @@ function generate_reference_no(PDO $pdo): string
     return $ref;
 }
 
+/**
+ * The number on a Solo Parent's ID card. A renewal is its own record with its own reference number, but the card keeps the number of
+ * the first ID: follow renewal_of_id back to it.
+ */
+function id_number(array $app): string
+{
+    global $pdo;
+    $number = (string) ($app['reference_no'] ?? '');
+    $stmt = $pdo->prepare('SELECT p.id, p.reference_no FROM applications a JOIN applications p ON p.id = a.renewal_of_id WHERE a.id = ?');
+    for ($id = (int) ($app['id'] ?? 0), $i = 0; $id > 0 && $i < 30; $i++) {
+        $stmt->execute([$id]);
+        $previous = $stmt->fetch();
+        if (!$previous) {
+            break;
+        }
+        [$id, $number] = [(int) $previous['id'], (string) $previous['reference_no']];
+    }
+    return $number;
+}
+
 /** Fetch all categories ordered for display. */
 function get_categories(PDO $pdo): array
 {
