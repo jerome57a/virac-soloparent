@@ -161,3 +161,106 @@ html[data-theme="dark"] .intake-id-card { background: #e8edf4; }
 html[data-theme="dark"] .intake-lock-tag { background: rgb(28 122 63 / 30%); color: #bff0cf; }
 html[data-theme="dark"] .apply-personal-info input[readonly]:not([type="tel"]) { background: rgb(255 255 255 / 5%) !important; }
 html[data-theme="dark"] .intake-staff .intake-flags li { background: rgb(138 109 26 / 30%); color: #f6e3a8; }
+
+/* Personal Info: sex fixed by the verified ID (a one-option select, so the value is still sent) */
+.apply-personal-info select.intake-locked-select { background-color: #f3f6fa; color: var(--ink); pointer-events: none; }
+html[data-theme="dark"] .apply-personal-info .field-label select.intake-locked-select[aria-readonly="true"] { background-color: rgb(255 255 255 / 5%) !important; }
+.apply-personal-info select.intake-locked-select { -webkit-appearance: none; appearance: none; background-image: none !important; }
+
+/* ---- Eligibility Checker (docs/eligibility-gate-plan.md) ---- */
+/* Progress: icon, title and a short line, then Questions / Valid ID / Result */
+.application-wizard .wizard-step-list--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.application-wizard .wizard-step-list--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.checker-progress-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.checker-progress-icon { display: flex; align-items: center; justify-content: center; flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--navy); color: #fff; }
+.checker-progress-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.checker-progress-title { font-size: 17px; font-weight: 800; color: var(--navy); line-height: 1.25; }
+.checker-progress-sub { font-size: 13px; line-height: 1.5; color: var(--muted); }
+.application-wizard .wizard-step-badge.is-passed { background: #dcf3e2; color: #1c7a3f; }
+.checker-progress .wizard-step-number svg { display: block; }
+
+/* Form: "Eligibility Checker passed · View" above the 4 steps */
+.checker-passed-chip { display: inline-flex; align-items: center; gap: 8px; margin: -6px 0 16px; padding: 7px 12px 7px 8px; min-height: 36px; border: 1px solid #b6e2c4; border-radius: 20px; background: #ecf8f0; color: #14602f; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.checker-passed-chip-icon { display: flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: #1c7a3f; color: #fff; }
+.checker-passed-chip-icon svg { width: 13px; height: 13px; }
+.checker-passed-chip-link { margin-left: 4px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.checker-passed-chip:hover { background: #dcf3e2; }
+
+/* Result: "You're eligible" */
+.checker-hero { display: flex; align-items: center; gap: 18px; padding: clamp(18px, 3.5vw, 28px); border: 1px solid #b6e2c4; border-radius: 16px; background: linear-gradient(135deg, #ecf8f0 0%, #f6fbf8 100%); }
+.checker-hero-badge { display: flex; align-items: center; justify-content: center; flex: none; width: 64px; height: 64px; border-radius: 50%; background: #1c7a3f; color: #fff; box-shadow: 0 0 0 8px rgb(28 122 63 / 12%); }
+.checker-hero-title { margin: 0 0 4px; font-size: 23px; font-weight: 800; color: #14602f; line-height: 1.25; }
+.checker-hero-lead { margin: 0; font-size: 15px; line-height: 1.6; color: #24563a; }
+
+.checker-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.checker-summary:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+.checker-summary-card .intake-card-head { align-items: center; }
+.checker-summary-card .intake-card-head h3 { display: flex; align-items: center; gap: 8px; }
+.checker-card-icon { display: flex; color: var(--navy); }
+.checker-link { padding: 6px 4px; min-height: 36px; border: 0; background: none; color: var(--navy); font: inherit; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.checker-facts { display: grid; gap: 0; margin: 0; }
+.checker-facts > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+.checker-facts > div:last-child { border-bottom: 0; }
+.checker-facts dt { font-size: 13px; font-weight: 400; color: var(--muted); }
+.checker-facts dd { margin: 0; font-size: 14px; font-weight: 700; color: var(--ink); text-align: right; overflow-wrap: anywhere; }
+.checker-id-state { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 8px; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+.checker-id-state.is-ok { background: #dcf3e2; color: #1c7a3f; }
+.checker-id-state.is-warn { background: #fdf1d6; color: #7a5f12; }
+
+.checker-notes { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px; border-radius: 12px; background: #fdf6e3; color: #5c4710; font-size: 14px; line-height: 1.55; }
+.checker-notes-icon { display: flex; flex: none; margin-top: 2px; }
+.checker-notes ul { margin: 0; padding-left: 18px; }
+
+.checker-next-title { margin: 0 0 14px; font-size: 16px; font-weight: 700; color: var(--navy); }
+.checker-next-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.checker-next-list li { display: flex; align-items: flex-start; gap: 10px; min-width: 0; padding: 12px; border-radius: 10px; background: #f3f6fa; }
+.checker-next-list b { display: block; font-size: 14px; color: var(--ink); }
+.checker-next-list small { display: block; margin-top: 2px; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.checker-next-no { display: flex; align-items: center; justify-content: center; flex: none; width: 26px; height: 26px; border-radius: 50%; background: #e5eaf1; color: #526078; font-size: 12px; font-weight: 700; }
+.checker-continue { min-height: 50px; }
+
+/* Reading on the phone: progress under "Checking your ID…" */
+.intake-progress { display: block; width: min(320px, 80vw); height: 8px; border-radius: 8px; background: rgb(255 255 255 / 22%); overflow: hidden; }
+.intake-progress[hidden] { display: none; }
+.intake-progress > span { display: block; width: 0; height: 100%; border-radius: 8px; background: #fff; transition: width .3s; }
+.intake-checking .intake-small { color: rgb(255 255 255 / 80%); }
+
+@media (max-width: 991px) {
+  .checker-next-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .checker-summary { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 575px) {
+  .checker-progress-head { flex-wrap: wrap; gap: 10px 12px; }
+  .checker-progress-icon { width: 38px; height: 38px; }
+  .checker-progress-copy { flex-basis: calc(100% - 50px); }
+  .checker-progress .wizard-step-badge { margin-left: 50px; }
+  .checker-progress .wizard-step-list--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .checker-progress .wizard-step-content { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px 8px; }
+  .checker-hero { flex-direction: column; align-items: flex-start; text-align: left; gap: 14px; }
+  .checker-hero-badge { width: 54px; height: 54px; }
+  .checker-hero-title { font-size: 20px; }
+  .checker-next-list { grid-template-columns: minmax(0, 1fr); }
+  .checker-passed-chip { width: 100%; }
+}
+
+/* Dark mode */
+html[data-theme="dark"] .checker-progress-icon { background: #244f89; color: #e6efff; }
+html[data-theme="dark"] .checker-progress-title { color: #cfe0fa; }
+html[data-theme="dark"] .application-wizard .wizard-step-badge.is-passed { background: rgb(28 122 63 / 30%) !important; color: #bff0cf; }
+html[data-theme="dark"] .checker-passed-chip { background: rgb(28 122 63 / 22%); border-color: rgb(120 200 150 / 35%); color: #bff0cf; }
+html[data-theme="dark"] .checker-passed-chip:hover { background: rgb(28 122 63 / 32%); }
+html[data-theme="dark"] .checker-hero { background: rgb(28 122 63 / 18%); border-color: rgb(120 200 150 / 35%); }
+html[data-theme="dark"] .checker-hero-title { color: #bff0cf; }
+html[data-theme="dark"] .checker-hero-lead { color: #d7f3e1; }
+html[data-theme="dark"] :is(.checker-card-icon, .checker-link, .checker-next-title) { color: #cfe0fa; }
+html[data-theme="dark"] .checker-id-state.is-ok { background: rgb(28 122 63 / 30%); color: #bff0cf; }
+html[data-theme="dark"] .checker-id-state.is-warn { background: rgb(138 109 26 / 30%); color: #f6e3a8; }
+html[data-theme="dark"] .checker-notes { background: rgb(138 109 26 / 25%); color: #f6e3a8; }
+html[data-theme="dark"] .checker-next-list li { background: rgb(255 255 255 / 4%); }
+html[data-theme="dark"] .checker-next-no { background: rgb(255 255 255 / 10%); color: #d5deea; }
+/* One note: no bullet. The checking screen: solid enough that the page behind does not show through the text. */
+.checker-notes ul:has(> li:only-child) { padding-left: 0; list-style: none; }
+.intake-checking { background: rgb(15 32 58 / 94%); }
+.intake-checking > span:not(.intake-spinner):not(.intake-progress) { max-width: 32ch; line-height: 1.5; }

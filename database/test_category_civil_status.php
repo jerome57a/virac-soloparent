@@ -51,7 +51,7 @@ try {
 
     // Without the column: nothing is filtered or refused.
     $service = new ApplicationService($test);
-    $draft = fn(string $civil, ?int $category) => ['fullName' => 'Maria Santos', 'barangay' => 'Concepcion', 'address' => 'Purok 2', 'contact' => '09990001001', 'email' => '', 'birthdate' => '1986-04-12',
+    $draft = fn(string $civil, ?int $category) => ['fullName' => 'Maria Santos', 'barangay' => 'Concepcion', 'address' => 'Purok 2, Brgy. Concepcion', 'contact' => '09990001001', 'email' => '', 'birthdate' => '1986-04-12',
         'sex' => 'Female', 'civilStatus' => $civil, 'categoryId' => $category];
     cc_assert(CategoryCivilStatus::columnExists($test) === false, 'An older database has no column.');
     cc_assert($service->validateStep(1, $draft('Single', $id('Death of the spouse'))) === [], 'Without the column any pair is accepted.');

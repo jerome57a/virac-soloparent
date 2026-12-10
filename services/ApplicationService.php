@@ -200,7 +200,10 @@ class ApplicationService
         $this->files->deleteDir($this->draftDir((int) $user['id']));
     }
 
-    /** ['step', 'stepLabel', 'updatedAt'] for the applicant's saved draft, or null if they have none. */
+    /**
+     * ['step', 'screenStep', 'totalSteps', 'stepLabel', 'inChecker', 'updatedAt'] for the applicant's saved draft, or null if they
+     * have none. While the Eligibility Checker is open, screenStep is null and the label names the checker; then the form's steps 1-4.
+     */
     public function draftSummary(array $user): ?array
     {
         $saved = (new ApplicationDraft($this->pdo))->find((int) $user['id']);
@@ -209,10 +212,10 @@ class ApplicationService
         }
         $step = min(4, max(1, (int) ($saved['data']['step'] ?? 1)));
         $intro = isset($saved['data']['intro']) ? ApplicationIntakeService::current($saved['data']) : 'eligibility';
-        $label = ['eligibility' => 'Eligibility', 'valid_id' => 'Valid ID'][$intro] ?? self::STEP_META[$step][0];
-        $withId = ValidIdVerificationService::enabled();
-        $shown = ['eligibility' => 1, 'valid_id' => 2][$intro] ?? $step + ($withId ? 2 : 1);
-        return ['step' => $step, 'screenStep' => $shown, 'totalSteps' => $withId ? 6 : 5, 'stepLabel' => $label, 'updatedAt' => $saved['updated_at']];
+        $inChecker = $intro !== 'done';
+        return ['step' => $step, 'screenStep' => $inChecker ? null : $step, 'totalSteps' => count(self::STEP_META),
+            'stepLabel' => $inChecker ? 'Eligibility Checker' : self::STEP_META[$step][0], 'inChecker' => $inChecker,
+            'stopped' => $inChecker && ApplicationIntakeService::stopped($saved['data'] + ['validId' => []]), 'updatedAt' => $saved['updated_at']];
     }
 
     public function draftDir(int $userId): string

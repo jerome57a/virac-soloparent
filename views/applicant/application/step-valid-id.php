@@ -1,12 +1,13 @@
 <?php
 /**
- * Step 2 of the new application: take a photo of (or upload) a PhilSys ID or Driver's License. The system reads and checks it
- * (ValidIdVerificationService) and fills the form with what it read.
+ * Eligibility Checker, Part 2: take a photo of (or upload) a PhilSys ID or Driver's License. The system reads and checks it
+ * (ValidIdVerificationService) and fills the form with what it read. On a server without Tesseract the Solo Parent's phone reads
+ * the photo first (Tesseract.js, public/js/valid-id.js) and the server checks that text the same way.
  *
  * @var array $draft
  * @var array $errors          'valid_id' for a missing choice, consent or file
- * @var bool  $canTypeManually after 3 failed tries, or when this server cannot read IDs
- * @var bool  $readerMissing   Tesseract is not available on this server
+ * @var bool  $canTypeManually after 3 failed tries, or when neither this server nor the phone can read IDs
+ * @var bool  $readerMissing   Tesseract is not available on this server: the phone reads the ID
  */
 require_once APP_ROOT . '/includes/icons.php';
 $id = $draft['validId'] ?? ApplicationIntakeService::freshValidId();
@@ -24,7 +25,7 @@ $icon = [
 $officePhone = setting('office_phone');
 $fmt = fn(?string $d) => $d ? date('F j, Y', strtotime($d)) : '—';
 ?>
-<form method="post" id="application-step-form" class="intake-step intake-valid-id" enctype="multipart/form-data" data-valid-id-form>
+<form method="post" id="application-step-form" class="intake-step intake-valid-id" enctype="multipart/form-data" data-valid-id-form<?php if ($readerMissing): ?> data-phone-reader="<?= e(public_asset('ocr/tesseract/tesseract.min.js')) ?>" data-phone-reader-base="<?= e(rtrim(base_url('public/ocr/tesseract'), '/')) ?>" data-account-name="<?= e((string) ($draft['accountName'] ?? '')) ?>"<?php endif; ?>>
   <?= csrf_field() ?>
   <input type="hidden" name="wizard_step" value="valid_id">
 
@@ -65,15 +66,6 @@ $fmt = fn(?string $d) => $d ? date('F j, Y', strtotime($d)) : '—';
     <?php if (!empty($result['checks'])): ?><details class="intake-checks-toggle"><summary data-i18n>What the system checked</summary><?php $checks = $result['checks']; require __DIR__ . '/valid-id-checks.php'; ?></details><?php endif; ?>
     <div class="form-nav-buttons">
       <button type="submit" name="action" value="id_again" formnovalidate class="btn-outline" data-i18n>Try again</button>
-    </div>
-
-  <?php elseif ($readerMissing): ?>
-    <section class="intake-result is-warn" role="status">
-      <span class="intake-result-icon" aria-hidden="true"><?= ui_icon('info', 26) ?></span>
-      <div><h3 data-i18n>Automatic ID reading is not available right now</h3><p data-i18n>Type your details on the next step. MSWDO will check your valid ID at your interview.</p></div>
-    </section>
-    <div class="form-nav-buttons">
-      <button type="submit" name="action" value="id_manual" class="btn-navy" data-i18n>Type my details</button>
     </div>
 
   <?php else: ?>
@@ -147,10 +139,18 @@ $fmt = fn(?string $d) => $d ? date('F j, Y', strtotime($d)) : '—';
       <button type="submit" name="action" value="id_verify" class="btn-navy" data-id-submit><span data-i18n>Verify my ID</span><svg class="nav-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </div>
 
+    <?php if ($readerMissing): // the phone reads the photo; the text goes with it ?>
+      <input type="hidden" name="id_phone_text" value="" data-phone-text>
+      <input type="hidden" name="id_phone_reader" value="" data-phone-reader-state>
+    <?php endif; ?>
     <div class="intake-checking" data-id-checking hidden role="status" aria-live="polite">
       <span class="intake-spinner" aria-hidden="true"></span>
-      <b data-i18n>Checking your ID…</b>
-      <span data-i18n>This takes a few seconds. Please keep this page open.</span>
+      <b data-i18n data-id-checking-title>Checking your ID…</b>
+      <span data-i18n data-id-checking-text><?= $readerMissing ? 'This can take up to a minute on a phone. Please keep this page open.' : 'This takes a few seconds. Please keep this page open.' ?></span>
+      <?php if ($readerMissing): ?>
+        <span class="intake-progress" hidden data-phone-progress><span data-phone-progress-bar></span></span>
+        <span class="intake-small" data-i18n data-phone-first-time>The first time, your phone downloads the ID reader (about 7 MB).</span>
+      <?php endif; ?>
     </div>
   <?php endif; ?>
 </form>

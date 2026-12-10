@@ -16,7 +16,7 @@ $a = $sample ? ['reference_no' => '', 'full_name' => '', 'category_name' => '', 
       <span class="verification-id-field verification-id-number"><?= e($a['reference_no']) ?></span>
       <span class="verification-id-field verification-id-name"><?= e($a['full_name']) ?></span>
       <span class="verification-id-field verification-id-birth"><?= $card ? e(format_date_long($card['birthdate'])) : '' ?></span>
-      <span class="verification-id-field verification-id-address"><?= $card ? e($card['address'] . ', ' . $card['barangay'] . ', Virac') : '' ?></span>
+      <span class="verification-id-field verification-id-address"><?= $card ? e(address_with_barangay((string) $card['address'], $card['barangay']) . (stripos((string) $card['address'], 'Virac') === false ? ', Virac' : '')) : '' ?></span>
       <span class="verification-id-field verification-id-category"><?= e($a['category_name']) ?></span>
       <span class="verification-id-field verification-id-expiry"><?= $a['id_expires_at'] ? e(format_date_long($a['id_expires_at'])) : '' ?></span>
     </span>

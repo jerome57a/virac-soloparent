@@ -45,6 +45,17 @@ $check($r['fields']['sex'] === null, 'PhilSys front has no sex');
 $r = ValidIdVerificationService::evaluate('philsys', str_replace('1234-5678', '1234-5O78', $philsys), $sharp, 'Jerome Aguilar', $never, $today);
 $check($r['fields']['id_number'] === '1234-5078-9012-3456', 'an O read for 0 in the PCN is corrected: ' . json_encode($r['fields']['id_number']));
 
+// The newer "Philippine National ID" design, with what OCR did on a real card: a misread letter in "PAGKAKAKILANLAN" and
+// "2548- 0629-..." (a hyphen and a space between two groups).
+$national = "REPUBLIKA NG PILIPINAS\nRepublic of the Philippines\nPAMBANSANG PAGKAKAKILANUAN\nPhilippine National ID\n2548- 0629-6427-5981,\nAPELYIDO/LAST NAME\nAGUILAR\nMGA PANGALAN/GIVEN NAMES\nJEROME\nPETSA NG KAPANGANAKAN/DATE OF BIRTH\nOctober 22, 1991\n";
+$r = ValidIdVerificationService::evaluate('philsys', $national, $sharp, 'Jerome Aguilar', $never, $today);
+$check($r['status'] === 'verified' && $r['fields']['id_number'] === '2548-0629-6427-5981' && $r['fields']['birthdate'] === '1991-10-22', 'the "Philippine National ID" design with a misread layout word and a spaced number is verified: ' . json_encode([$r['status'], $r['reason'], $r['fields']['id_number']]));
+// A license number read with O for 0, doubled ("N0O1") or with a space ("NO1 -23")
+foreach (['N0O1-23-456789', 'NO1 -23-456789'] as $read) {
+    $r = ValidIdVerificationService::evaluate('drivers', str_replace('N01-23-456789', $read, $drivers), $sharp, 'Juan Dela Cruz', $never, $today);
+    $check($r['fields']['id_number'] === 'N01-23-456789', "license number read as \"$read\" is corrected: " . json_encode($r['fields']['id_number']));
+}
+
 // ---- Driver's License: verified, fields read ----
 $r = ValidIdVerificationService::evaluate('drivers', $drivers, $sharp, 'Juan Dela Cruz', $never, $today);
 $check($r['status'] === 'verified', 'a clear license text is verified: ' . json_encode($r['reason']));
@@ -99,8 +110,56 @@ $locked = ApplicationIntakeService::lockFields($draft);
 $check($locked['fullName'] === 'Jerome Aguilar' && $locked['birthdate'] === '1990-05-10' && $locked['categoryId'] === 7, 'verified ID locks name, birthdate and category');
 $manual = ApplicationIntakeService::lockFields(['validId' => ['status' => 'manual']] + $draft);
 $check($manual['fullName'] === 'Jerome Aguilar' && $manual['birthdate'] === '2000-01-01', 'typed manually: name locked to the account, birthdate typed');
+// Sex: locked from a license that shows it; a National ID (no sex on the front) leaves it a choice.
+$lic = ApplicationIntakeService::lockFields(['validId' => ['status' => 'verified', 'result' => ['fields' => ['birthdate' => '1988-03-15', 'sex' => 'Male']]], 'sex' => 'Female'] + $draft);
+$check($lic['sex'] === 'Male' && ApplicationIntakeService::locks($lic)['sex'], 'a verified license locks sex to the one on it');
+$check(!ApplicationIntakeService::locks($draft)['sex'] && ($locked['sex'] ?? null) === ($draft['sex'] ?? null), 'a verified National ID (no sex read) leaves sex as chosen');
+// The barangay comes from the complete address
+foreach (['Purok 1, Brgy. Concepcion, Virac' => 'Concepcion', 'purok 3 barangay san isidro, virac' => 'san isidro', '25 GEN MALVAR EXT, BARANGAY 133, CITY OF CALOOCAN' => '133',
+          'PUROK 2, BRGY. SAN ISIDRO VILLAGE' => 'San Isidro Village', 'Bgy Gogon Centro, Virac' => 'Gogon Centro', 'Purok 1, Concepcion, Virac' => ''] as $address => $want) {
+    $check(ApplicationIntakeService::barangayFromAddress($address) === $want, "barangay from \"$address\": " . json_encode(ApplicationIntakeService::barangayFromAddress($address)));
+}
 $check(ApplicationIntakeService::canTypeManually(['validId' => ['tries' => 3, 'status' => 'not_verified']]) && !ApplicationIntakeService::canTypeManually(['validId' => ['tries' => 2, 'status' => 'not_verified']]), 'manual typing only after 3 failed tries');
 $check(!ApplicationIntakeService::canTypeManually(['validId' => ['tries' => 5, 'status' => 'stopped']]), 'a stopped ID never allows manual typing');
+
+// ---- Eligibility Checker gate and stages (docs/eligibility-gate-plan.md) ----
+$fresh = ApplicationIntakeService::freshFields();
+$check(ApplicationIntakeService::gateOpen([], null) && ApplicationIntakeService::gateOpen([], $fresh), 'no application and no draft: the checker comes first');
+$check(!ApplicationIntakeService::gateOpen([['id' => 1, 'status' => 'ID Released']], $fresh), 'an account with an application (or ID, or renewal) is never held on the checker');
+$check(!ApplicationIntakeService::gateOpen([], ['intro' => 'done'] + $fresh), 'checker passed and form open: not held');
+$check(ApplicationIntakeService::gateOpen([], ['intro' => 'passed'] + $fresh), 'on the "You are eligible" result: still in the checker');
+$check(!ApplicationIntakeService::gateOpen([], ['eligibility' => ['stopped' => 'No child.']] + $fresh), 'stopped by the questions: may open the dashboard');
+$check(!ApplicationIntakeService::gateOpen([], ['intro' => 'valid_id', 'validId' => ['status' => 'stopped'] + ApplicationIntakeService::freshValidId()] + $fresh), 'stopped by the ID (other name): may open the dashboard');
+$check(ApplicationIntakeService::current(['intro' => 'passed']) === 'passed' && ApplicationIntakeService::current(['intro' => 'odd']) === 'eligibility', 'the result stage is kept; an unknown stage starts over');
+$check(ApplicationIntakeService::afterEligibility($fresh) === 'valid_id' && ApplicationIntakeService::afterEligibility(['validId' => ['status' => 'verified']]) === 'passed', 'after the questions: the valid ID, or the result when the ID is settled');
+$check(ApplicationIntakeService::submitProblem(['intro' => 'passed', 'eligibility' => ['answers' => []], 'validId' => ['status' => 'verified']]) !== null, 'cannot submit from the result screen: the form must be opened');
+
+// ---- Reading on the phone (servers without Tesseract) ----
+if (function_exists('imagecreatetruecolor')) {
+    $im = imagecreatetruecolor(1600, 1000);
+    imagefill($im, 0, 0, imagecolorallocate($im, 240, 242, 246));
+    $inkc = imagecolorallocate($im, 20, 24, 32);
+    for ($y = 40; $y < 960; $y += 36) { imagestring($im, 5, 40 + ($y % 7) * 9, $y, str_repeat('PHILIPPINE IDENTIFICATION CARD 1234 ', 3), $inkc); }
+    $photo = tempnam(sys_get_temp_dir(), 'vidphone') . '.png';
+    imagepng($im, $photo);
+    $service = new ValidIdVerificationService(null);
+    $r = $service->verifyReadText($photo, 'philsys', $philsys, 'Jerome Aguilar', 1, $today);
+    $check($r['status'] === 'verified' && ($r['read_on'] ?? null) === 'phone' && $r['fields']['id_number'] === '1234-5678-9012-3456', 'text read on the phone gets the same checks and is marked read_on phone: ' . json_encode([$r['status'], $r['reason']]));
+    $r = $service->verifyReadText($photo, 'philsys', $philsys, 'Maria Reyes', 1, $today);
+    $check($r['status'] === 'stopped', 'phone text with another name: stopped, as on the server');
+    $r = $service->verifyReadText($photo, 'philsys', "  ", 'Jerome Aguilar', 1, $today);
+    $check($r['status'] === 'not_verified' && $r['checks'][0]['key'] === 'readable', 'nothing read on the phone: not verified, try again');
+    $r = $service->verifyReadText($photo, 'philsys', str_repeat('X', 50000) . $philsys, 'Jerome Aguilar', 1, $today);
+    $check($r['status'] === 'not_verified', 'an oversized phone text is cut to the limit (the ID details beyond it are not read)');
+    @unlink($photo);
+    $phoneDraft = ['validId' => ['status' => 'verified', 'result' => ['read_on' => 'phone', 'fields' => ['virac' => true]]]];
+    $check(in_array('id_read_on_phone', ApplicationIntakeService::flags($phoneDraft), true), 'an ID read on the phone is flagged for staff');
+    $check(!in_array('id_read_on_phone', ApplicationIntakeService::flags(['validId' => ['status' => 'verified', 'result' => ['fields' => ['virac' => true]]]]), true), 'an ID read on the server is not flagged');
+    putenv('VALID_ID_SERVER_READER=off');
+    $check(ApplicationIntakeService::readerMissing() && ApplicationIntakeService::canTypeManually(['validId' => ['tries' => 1, 'status' => 'not_verified', 'phoneReaderFailed' => true]]), 'no server reader and the phone could not load one: typing is allowed at once');
+    $check(!ApplicationIntakeService::canTypeManually(['validId' => ['tries' => 1, 'status' => 'not_verified']]), 'no server reader but the phone reads: typing only after 3 tries');
+    putenv('VALID_ID_SERVER_READER');
+}
 
 // ---- The whole reading on generated cards (only when Tesseract is installed) ----
 if (ValidIdVerificationService::readerAvailable() && is_file('C:/Windows/Fonts/arial.ttf')) {

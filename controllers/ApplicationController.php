@@ -114,8 +114,8 @@ class ApplicationController extends Controller
             'recentCheck' => $introStep === 'eligibility' && empty($draft['eligibility']) ? $intake->recentAnswers((int) $user['id']) : null,
             'circumstances' => EligibilityService::circumstances(),
             'idLocks' => ApplicationIntakeService::locks($draft),
-            'canTypeManually' => ApplicationIntakeService::canTypeManually($draft) || ApplicationIntakeService::readerMissing(),
-            'readerMissing' => ApplicationIntakeService::readerMissing(),
+            'canTypeManually' => ApplicationIntakeService::canTypeManually($draft),
+            'readerMissing' => ApplicationIntakeService::readerMissing(), // then the phone reads the ID (Tesseract.js)
             'draft' => $draft,
             'errors' => $errors,
             'submitError' => $submitError,
@@ -136,8 +136,8 @@ class ApplicationController extends Controller
     }
 
     /**
-     * Actions of steps 1-2 (Eligibility, Valid ID), and the step bar's links to them. Returns null when the POST is not one of
-     * them (the form's own steps handle it); otherwise [draft, errors], redirecting on success.
+     * Actions of the Eligibility Checker (questions, valid ID, result) and the links back to it. Returns null when the POST is
+     * not one of them (the form's own steps handle it); otherwise [draft, errors], redirecting on success.
      * @return ?array{0: array, 1: array}
      */
     private function handleIntroAction(ApplicationService $service, array $user, array $draft): ?array
@@ -151,13 +151,16 @@ class ApplicationController extends Controller
             $this->redirectTo($back);
         };
 
-        // The step bar: back to step 1 or 2 from anywhere (the form's current step is kept as typed).
+        // Back to the checker from the form (the form's current step is kept as typed): its result, or one of its parts.
         if (isset($_POST['goto_intro'])) {
             $target = (string) $_POST['goto_intro'];
             if (ctype_digit((string) ($_POST['wizard_step'] ?? '')) && (int) $_POST['wizard_step'] === (int) $draft['step'] && $current === 'done') {
                 $draft = $service->collectStepInput((int) $draft['step'], $draft, $_POST);
             }
-            if ($target === 'eligibility' || ($target === 'valid_id' && !empty($draft['eligibility']) && empty($draft['eligibility']['stopped']) && ValidIdVerificationService::enabled())) {
+            $questionsPassed = !empty($draft['eligibility']) && empty($draft['eligibility']['stopped']);
+            $idSettled = !ValidIdVerificationService::enabled() || in_array($draft['validId']['status'] ?? null, ['verified', 'manual'], true);
+            if ($target === 'eligibility' || ($target === 'valid_id' && $questionsPassed && ValidIdVerificationService::enabled())
+                || ($target === 'passed' && $questionsPassed && $idSettled)) {
                 $draft['intro'] = $target;
                 $draft['introReview'] = true; // shows the saved answer or result with Continue, instead of asking again
             }
@@ -205,6 +208,13 @@ class ApplicationController extends Controller
                 if ($current === 'eligibility' && !empty($draft['eligibility']) && empty($draft['eligibility']['stopped'])) {
                     $draft['intro'] = ApplicationIntakeService::afterEligibility($draft);
                 } elseif ($current === 'valid_id' && in_array($draft['validId']['status'] ?? null, ['verified', 'manual'], true)) {
+                    $draft['intro'] = 'passed';
+                }
+                $save($draft);
+                break;
+            case 'checker_continue':
+                // "You're eligible" → the application form (Step 1 of 4, or the step they were on when they came back).
+                if ($current === 'passed') {
                     $draft['intro'] = 'done';
                 }
                 $save($draft);
@@ -225,7 +235,16 @@ class ApplicationController extends Controller
                 if ($file === null) {
                     return [$draft, ['valid_id' => 'Take a photo of your ID or choose a photo to upload.']];
                 }
-                [$draft, $uploadError] = $intake->verifyId($user, $draft, (string) ($_POST['id_type'] ?? ''), $file, $service->draftDir((int) $user['id']), $service->files());
+                // On a server without Tesseract the phone reads the photo first (public/js/valid-id.js) and sends the text with it;
+                // when the phone could not load its reader either, typing the details is allowed.
+                $phoneText = null;
+                if (ApplicationIntakeService::readerMissing()) {
+                    $phoneText = is_string($_POST['id_phone_text'] ?? null) ? $_POST['id_phone_text'] : null;
+                    if (($_POST['id_phone_reader'] ?? '') !== 'read') { // the phone could not load the reader, or JavaScript is off
+                        $draft['validId']['phoneReaderFailed'] = true;
+                    }
+                }
+                [$draft, $uploadError] = $intake->verifyId($user, $draft, (string) ($_POST['id_type'] ?? ''), $file, $service->draftDir((int) $user['id']), $service->files(), $phoneText);
                 if ($uploadError !== null) {
                     return [$draft, ['valid_id' => $uploadError]];
                 }
@@ -241,9 +260,9 @@ class ApplicationController extends Controller
                 $save($draft);
                 break;
             case 'id_manual':
-                if (ApplicationIntakeService::canTypeManually($draft) || ApplicationIntakeService::readerMissing()) {
+                if (ApplicationIntakeService::canTypeManually($draft)) {
                     $draft['validId']['status'] = 'manual';
-                    $draft['intro'] = 'done';
+                    $draft['intro'] = 'passed';
                     $draft['fullName'] = (string) $user['full_name'];
                     audit_log($this->pdo, (int) $user['id'], $user['full_name'], $user['role'], 'Valid ID Check', 'user', (int) $user['id'], 'Details typed manually after ' . (int) ($draft['validId']['tries'] ?? 0) . ' failed tries');
                 }

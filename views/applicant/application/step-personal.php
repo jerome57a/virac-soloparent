@@ -61,12 +61,18 @@ $fieldAccessibility = function (string $key, string $hintId = '') use ($errors):
         <?php if (!empty($errors['birthdate'])): ?><span class="field-error" id="personal-error-birthdate" data-i18n><?= e($errors['birthdate']) ?></span><?php endif; ?>
       </label>
       <label class="field-label" data-i18n>
-        <span data-i18n>Sex <span class="personal-required">*</span></span>
+        <span data-i18n>Sex <span class="personal-required">*</span><?= !empty($idLocks['sex']) ? $lockTag('From your valid ID') : '' ?></span>
+        <?php if (!empty($idLocks['sex'])): // fixed by the verified ID: the only choice is the one on it ?>
+        <select name="sex" class="intake-locked-select" aria-readonly="true"<?= $fieldAccessibility('sex') ?>>
+          <option value="<?= e($draft['sex']) ?>" selected data-i18n><?= e($draft['sex']) ?></option>
+        </select>
+        <?php else: ?>
         <select name="sex" class="<?= $invalid('sex') ?>"<?= $fieldAccessibility('sex') ?>>
           <option value="" data-i18n>Select sex</option>
           <option value="Female" <?= $draft['sex'] === 'Female' ? 'selected' : '' ?> data-i18n>Female</option>
           <option value="Male" <?= $draft['sex'] === 'Male' ? 'selected' : '' ?> data-i18n>Male</option>
         </select>
+        <?php endif; ?>
         <?php if (!empty($errors['sex'])): ?><span class="field-error" id="personal-error-sex" data-i18n><?= e($errors['sex']) ?></span><?php endif; ?>
       </label>
       <label class="field-label" data-i18n>
@@ -124,7 +130,7 @@ $fieldAccessibility = function (string $key, string $hintId = '') use ($errors):
       <span class="intake-small" data-i18n>Category <?= $lockTag('From your eligibility answer') ?></span>
       <b data-i18n><?= e($lockedCategoryRow['name']) ?></b>
       <input type="hidden" name="categoryId" value="<?= (int) $lockedCategoryRow['id'] ?>">
-      <span class="field-hint" data-i18n>To change it, go back to step 1 (Eligibility) and change your answer.</span>
+      <span class="field-hint" data-i18n>To change it, open the Eligibility Checker (View, above) and change your answer.</span>
       <?php if (!empty($errors['circumstance'])): ?><span class="field-error" id="personal-error-circumstance" data-i18n><?= e($errors['circumstance']) ?></span><?php endif; ?>
     </div>
     <?php else: ?>
@@ -150,7 +156,7 @@ $fieldAccessibility = function (string $key, string $hintId = '') use ($errors):
   </section>
 
   <div class="form-nav-buttons personal-info-actions">
-    <button type="submit" name="action" value="continue" class="btn-navy"><span data-i18n>Continue to Children</span><svg class="nav-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+    <button type="submit" name="action" value="continue" class="btn-navy"><span class="m-long" data-i18n>Continue to Children</span><span class="m-short" data-i18n>Next</span><svg class="nav-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
   </div>
 </form>
 

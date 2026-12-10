@@ -45,6 +45,10 @@ class ApplicantController extends Controller
     private array $applications;
     /** @var ?array cache of documentsToFix() for this request */
     private ?array $fixList = null;
+    /** The Eligibility Checker comes first: a Solo Parent with no application stays on it until passed or stopped. */
+    private bool $checkerGate = false;
+    /** Pages that stay open while the checker is not finished (the checker itself is on "apply"). */
+    private const CHECKER_GATE_OPEN = ['apply', 'profile', 'help', 'requirements', 'notifications'];
 
     public function handle(): void
     {
@@ -86,7 +90,16 @@ class ApplicantController extends Controller
         }
         $this->requireOwnPassword($user, 'applicant/dashboard.php?section=profile#password', $section === 'profile');
         $this->requireUsername($user, 'applicant/dashboard.php?section=profile#username', $section === 'profile');
+        // After login or registration a Solo Parent who has not applied yet goes to the Eligibility Checker (docs/eligibility-gate-plan.md).
+        // (The draft is read only for an account with no application: everyone else is never held.)
+        $this->checkerGate = !$this->applications && ApplicationIntakeService::gateOpen([], (new ApplicationService($this->pdo))->getDraft($user));
+        if ($this->checkerGate && !in_array($section, self::CHECKER_GATE_OPEN, true)) {
+            $this->redirectTo('applicant/dashboard.php?section=apply');
+        }
         $title = self::SECTION_TITLES[$section];
+        if ($this->checkerGate && $section === 'apply') {
+            $title = 'Eligibility Checker';
+        }
 
         switch ($section) {
             case 'apply':
@@ -148,7 +161,7 @@ class ApplicantController extends Controller
             'contentView' => 'views/applicant/' . $result['view'],
             'unreadNotificationCount' => (new Notification($this->pdo))->unreadCount((int) $this->user['id']),
             'documentsToFixCount' => count($this->documentsToFix()),
-            'navState' => $this->menuState(),
+            'navState' => ['checkerGate' => $this->checkerGate] + $this->menuState(),
         ]));
     }
 

@@ -98,7 +98,7 @@ $noteBox = function (array $lines): string {
         <div class="staff-applicant-list">
           <div class="review-row"><div class="k" data-i18n>Full name</div><div class="v"><?= e($app['full_name']) ?></div></div>
           <div class="review-row"><div class="k" data-i18n>Birthdate</div><div class="v"><?= e(format_date_long($app['birthdate'])) ?></div></div>
-          <div class="review-row"><div class="k" data-i18n>Address</div><div class="v"><?= e($app['address']) ?>, Brgy. <?= e($app['barangay']) ?></div></div>
+          <div class="review-row"><div class="k" data-i18n>Address</div><div class="v"><?= e(address_with_barangay((string) $app['address'], $app['barangay'])) ?></div></div>
           <?php require APP_ROOT . '/views/partials/mobile-numbers.php'; ?>
           <div class="review-row"><div class="k" data-i18n>Email</div><div class="v"><a href="mailto:<?= e($app['email']) ?>"><?= e($app['email']) ?></a></div></div>
           <div class="review-row"><div class="k" data-i18n>Sex</div><div class="v"><?= e($app['sex']) ?></div></div>

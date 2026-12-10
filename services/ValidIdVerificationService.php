@@ -36,7 +36,9 @@ final class ValidIdVerificationService
 
     /** Words that only appear on that type of card (normalised text). At least one must be read. */
     private const LAYOUT_WORDS = [
-        'philsys' => ['PHILIPPINE IDENTIFICATION', 'PAMBANSANG PAGKAKAKILANLAN', 'PHILSYS', 'PHILID', 'PHIL ID'],
+        // The card (PhilID) and the newer/digital "Philippine National ID" design. "PAMBANSANG" alone is enough: OCR often misreads
+        // a letter of "PAGKAKAKILANLAN" on the card's coloured background.
+        'philsys' => ['PHILIPPINE IDENTIFICATION', 'PHILIPPINE NATIONAL ID', 'PAMBANSANG PAGKAKAKILANLAN', 'PAMBANSANG', 'PHILSYS', 'PHILID', 'PHIL ID'],
         'drivers' => ['LAND TRANSPORTATION', 'DRIVER S LICENSE', 'DRIVERS LICENSE', 'DRIVER LICENSE', 'DRIVERS LICENCE', 'NON PROFESSIONAL'],
     ];
     private const MONTHS = ['JAN' => 1, 'FEB' => 2, 'MAR' => 3, 'APR' => 4, 'MAY' => 5, 'JUN' => 6, 'JUL' => 7, 'AUG' => 8, 'SEP' => 9, 'OCT' => 10, 'NOV' => 11, 'DEC' => 12];
@@ -57,7 +59,36 @@ final class ValidIdVerificationService
     /** Tesseract can be run on this server. */
     public static function readerAvailable(): bool
     {
+        if (getenv('VALID_ID_SERVER_READER') === 'off') {
+            return false; // tests: behave like a host without Tesseract, so the phone reads the ID
+        }
         return AutoVerificationService::ocrAvailable() && function_exists('imagecreatefromjpeg');
+    }
+
+    /** Longest text accepted from the phone's reader (a whole ID read four ways is well under this). */
+    public const PHONE_TEXT_MAX = 20000;
+
+    /**
+     * The same checks as verify() on text the Solo Parent's browser read from the photo (Tesseract.js), for servers that cannot
+     * run Tesseract. The photo itself is still measured here. The result carries read_on = 'phone' so staff know to compare the
+     * photo with the details (the text comes from the Solo Parent's device).
+     */
+    public function verifyReadText(string $path, string $type, ?string $text, string $accountName, int $userId, ?string $today = null): array
+    {
+        $today ??= date('Y-m-d');
+        if (!isset(self::TYPES[$type])) {
+            return self::result(self::NOT_VERIFIED, $type, 'Choose the type of your ID.', [], []);
+        }
+        $measure = AutoVerificationService::measureImage($path);
+        $text = $text === null ? null : mb_substr(trim(str_replace("\0", '', $text)), 0, self::PHONE_TEXT_MAX);
+        if ($text === '' || $text === null) {
+            $result = self::result(self::NOT_VERIFIED, $type, 'Your phone could not read the ID. Try again with a clear photo, or type your details instead.',
+                [['key' => 'readable', 'label' => 'Readable', 'ok' => false, 'message' => 'The ID could not be read on this phone.']], []);
+        } else {
+            $result = self::evaluate($type, $text, $measure, $accountName, fn(string $number) => $this->numberUsedElsewhere($number, $userId), $today);
+        }
+        $result['read_on'] = 'phone';
+        return $result;
     }
 
     // ---- The whole check, for one photo ----
@@ -77,14 +108,17 @@ final class ValidIdVerificationService
             return self::result(self::NOT_VERIFIED, $type, 'We could not open this photo. Take a new photo, or upload a JPG or PNG picture.', [], []);
         }
         $used = fn(string $number) => $this->numberUsedElsewhere($number, $userId);
-        $prepared = self::prepare($path);
+        $grey = self::prepare($path);              // greyscale, enlarged
+        $dark = self::prepare($path, true);        // only the dark print: removes coloured security patterns
         if (function_exists('set_time_limit')) {
             @set_time_limit(self::OCR_BUDGET_SECONDS + 30);
         }
         $started = microtime(true);
         $texts = [];
         $result = null;
-        foreach ([[$prepared, '3'], [$prepared, '11'], [$path, '6']] as [$image, $psm]) {
+        // Every reading adds to the text. Only "verified" ends early: a name or number missed by one reading may be found by the next,
+        // so "stopped" (name mismatch) is decided only on everything read.
+        foreach ([[$grey, '11'], [$grey, '6'], [$dark, '11'], [$grey, '3']] as [$image, $psm]) {
             if ($image === null || microtime(true) - $started > self::OCR_BUDGET_SECONDS) {
                 continue;
             }
@@ -93,12 +127,14 @@ final class ValidIdVerificationService
                 $texts[] = $text;
             }
             $result = self::evaluate($type, $texts ? implode("\n", $texts) : null, $measure, $accountName, $used, $today);
-            if ($result['status'] !== self::NOT_VERIFIED) {
-                break; // settled: verified or stopped; another reading cannot change it
+            if ($result['status'] === self::VERIFIED) {
+                break;
             }
         }
-        if ($prepared !== null) {
-            @unlink($prepared);
+        foreach ([$grey, $dark] as $file) {
+            if ($file !== null) {
+                @unlink($file);
+            }
         }
         return $result ?? self::evaluate($type, null, $measure, $accountName, $used, $today);
     }
@@ -194,12 +230,15 @@ final class ValidIdVerificationService
         $number = null;
         if ($type === 'philsys') {
             // PhilSys Card Number (PCN): 16 digits in groups of four. OCR may read a 0 as O.
-            $digits = preg_replace_callback('/[0-9OQD]{4}(?:[\s\-–.]?[0-9OQD]{4}){3}/', fn($m) => strtr($m[0], ['O' => '0', 'Q' => '0', 'D' => '0']), $upper);
-            if (preg_match('/(?<![0-9])(\d{4})[\s\-–.]?(\d{4})[\s\-–.]?(\d{4})[\s\-–.]?(\d{4})(?![0-9])/', $digits, $m)) {
+            $digits = preg_replace_callback('/[0-9OQD]{4}(?:(?:\s|-|–|\.){0,3}[0-9OQD]{4}){3}/u', fn($m) => strtr($m[0], ['O' => '0', 'Q' => '0', 'D' => '0']), $upper);
+            if (preg_match('/(?<![0-9])(\d{4})(?:\s|-|–|\.){0,3}(\d{4})(?:\s|-|–|\.){0,3}(\d{4})(?:\s|-|–|\.){0,3}(\d{4})(?![0-9])/u', $digits, $m)) {
                 $number = $m[1] . '-' . $m[2] . '-' . $m[3] . '-' . $m[4];
             }
-        } elseif (preg_match('/(?<![A-Z0-9])([A-Z])\s?(\d{2})\s?[\-–]\s?(\d{2})\s?[\-–]\s?(\d{6})(?![0-9])/', $upper, $m)) {
-            $number = $m[1] . $m[2] . '-' . $m[3] . '-' . $m[4]; // LTO license number, e.g. N01-23-456789
+        } elseif (preg_match('/(?<![A-Z0-9])([A-Z])\s?([0-9OQDIL]{2,3})\s?(?:-|–)\s?(\d{2})\s?(?:-|–)\s?(\d{6})(?![0-9])/u', $upper, $m)) {
+            // LTO license number, e.g. N01-23-456789. OCR reads the 0 after the letter as O and sometimes doubles it ("N0O1"):
+            // the two digits are the last two after mapping O/Q/D to 0 and I/L to 1.
+            $office = substr(strtr($m[2], ['O' => '0', 'Q' => '0', 'D' => '0', 'I' => '1', 'L' => '1']), -2);
+            $number = $m[1] . $office . '-' . $m[3] . '-' . $m[4];
         }
 
         $dates = self::dates($upper);
@@ -312,10 +351,12 @@ final class ValidIdVerificationService
     // ---- Reading ----
 
     /**
-     * A copy of the photo prepared for reading: turned upright (EXIF), scaled to about 2000px wide, greyscale, more contrast. A
-     * temporary PNG the caller deletes, or null when the photo cannot be prepared (the original is then read as it is).
+     * A copy of the photo prepared for reading: turned upright (EXIF), doubled when it is small (under 1400px wide), at most 2400px wide, greyscale. With $darkOnly,
+     * only the dark print is kept (black on white): a pixel is print when even its brightest colour channel is dark, so the card's
+     * coloured security pattern (light in at least one channel) disappears. (More contrast was tried and washed the print out on the
+     * National ID.) A temporary PNG the caller deletes, or null when the photo cannot be prepared.
      */
-    public static function prepare(string $path): ?string
+    public static function prepare(string $path, bool $darkOnly = false): ?string
     {
         $info = @getimagesize($path);
         if (!$info || !in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG], true) || $info[0] * $info[1] > 40_000_000) {
@@ -336,15 +377,28 @@ final class ValidIdVerificationService
             }
         }
         $width = imagesx($image);
-        $target = max(1600, min(2400, $width));
+        // Small photos are doubled (an exact 2x keeps letters crisp); a photo wide enough is not resized up, only down to 2400px.
+        $target = $width < 1400 ? $width * 2 : min(2400, $width);
         if ($target !== $width) {
             $scaled = imagescale($image, $target, -1, IMG_BICUBIC);
             if ($scaled) {
                 $image = $scaled;
             }
         }
-        imagefilter($image, IMG_FILTER_GRAYSCALE);
-        imagefilter($image, IMG_FILTER_CONTRAST, -25);
+        if ($darkOnly) {
+            $w = imagesx($image);
+            $h = imagesy($image);
+            $black = imagecolorallocate($image, 0, 0, 0);
+            $white = imagecolorallocate($image, 255, 255, 255);
+            for ($y = 0; $y < $h; $y++) {
+                for ($x = 0; $x < $w; $x++) {
+                    $p = imagecolorat($image, $x, $y);
+                    imagesetpixel($image, $x, $y, max(($p >> 16) & 255, ($p >> 8) & 255, $p & 255) < 150 ? $black : $white);
+                }
+            }
+        } else {
+            imagefilter($image, IMG_FILTER_GRAYSCALE);
+        }
         $out = tempnam(sys_get_temp_dir(), 'vid');
         if ($out === false) {
             return null;

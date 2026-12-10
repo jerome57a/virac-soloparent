@@ -1,6 +1,6 @@
 <?php
 /**
- * Step 1 of the new application: the three eligibility questions (moved here from the Home page).
+ * Eligibility Checker, Part 1: the three eligibility questions (moved here from the Home page).
  *
  * @var array  $draft
  * @var array  $errors        'eligibility' when an answer is missing
@@ -42,8 +42,8 @@ $categoryIds = array_column($categories ?? [], 'id', 'name');
   <header class="intake-head">
     <span class="intake-head-icon" aria-hidden="true"><?= ui_icon('clipboard-check', 24) ?></span>
     <div>
-      <h2 class="intake-title" data-i18n>Check your eligibility</h2>
-      <p class="intake-lead" data-i18n>Three quick questions about your situation. Your answer to the second question becomes your Solo Parent category.</p>
+      <h2 class="intake-title" data-i18n>Questions about your situation</h2>
+      <p class="intake-lead" data-i18n>Three quick questions. Your answer to the second question becomes your Solo Parent category.</p>
     </div>
   </header>
 
@@ -98,7 +98,6 @@ $categoryIds = array_column($categories ?? [], 'id', 'name');
     <?php endforeach; ?>
     <p class="intake-small" data-i18n>This is a preliminary check. MSWDO decides your eligibility after reviewing your application and interview.</p>
     <div class="form-nav-buttons">
-      <button type="submit" name="action" value="save_draft" formnovalidate class="btn-outline"><span class="m-long" data-i18n>Save &amp; finish later</span><span class="m-short" data-i18n>Save draft</span></button>
       <button type="submit" name="action" value="elig_submit" class="btn-navy"><span data-i18n>Continue</span><svg class="nav-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
     </div>
   <?php endif; ?>

@@ -408,6 +408,17 @@ function id_number(array $app): string
     return $number;
 }
 
+/** An address with its barangay, without repeating the barangay when the address already names it (new applications do). */
+function address_with_barangay(string $address, ?string $barangay): string
+{
+    $address = trim($address);
+    $barangay = trim((string) $barangay);
+    if ($barangay === '' || stripos($address, $barangay) !== false) {
+        return $address;
+    }
+    return $address . ($address !== '' ? ', ' : '') . 'Brgy. ' . $barangay;
+}
+
 /** Fetch all categories ordered for display. */
 function get_categories(PDO $pdo): array
 {

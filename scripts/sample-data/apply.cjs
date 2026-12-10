@@ -48,10 +48,10 @@ const click = async (page, value) => {
   // Wait for the new page itself (the form posts and the server redirects), not just the current one.
   await Promise.all([page.waitForNavigation({ waitUntil: 'load' }), page.locator(`button[name=action][value=${value}]`).first().click()]);
 };
-// The form's own steps are 1-4; the two steps in front of them (Eligibility, Valid ID) report 'eligibility' and 'valid_id'.
+// The form's own steps are 1-4; the Eligibility Checker in front of them reports 'eligibility', 'valid_id' and 'passed' (its result).
 const stepOf = async page => {
   const v = await page.locator('input[name=wizard_step]').first().getAttribute('value').catch(() => '0');
-  return v === 'eligibility' || v === 'valid_id' ? v : (Number(v) || 0);
+  return v === 'eligibility' || v === 'valid_id' || v === 'passed' ? v : (Number(v) || 0);
 };
 const fillIfEditable = async (page, selector, value) => { const el = page.locator(selector); if (await el.count() && await el.isEditable()) await el.fill(value); };
 async function errorsOn(page) { return (await page.locator('.field-error:visible, .auth-error:visible').allInnerTexts()).join(' | '); }
@@ -79,6 +79,9 @@ async function apply(page, row) {
       await page.setInputFiles('input[name=valid_id_upload]', picture());
       await page.locator('input[name=id_consent]').check({ force: true });
       await click(page, 'id_verify');
+    } else if (step === 'passed') {
+      // "You're eligible": open the application form.
+      await click(page, 'checker_continue');
     } else if (step === 1) {
       await fillIfEditable(page, 'input[name=fullName]', row.full_name);   // locked to the account name after step 2
       await page.fill('input[name=barangay]', row.barangay);

@@ -6,7 +6,7 @@ $reviewSections = [
     ['title' => 'Personal Info', 'step' => 1, 'rows' => [
         ['k' => 'Full name', 'v' => $draft['fullName'] ?: '—'],
         ['k' => 'Birthdate', 'v' => format_date_long($draft['birthdate'])],
-        ['k' => 'Address', 'v' => ($draft['address'] ?: '—') . ($draft['barangay'] ? ', Brgy. ' . $draft['barangay'] : '')],
+        ['k' => 'Address', 'v' => address_with_barangay((string) $draft['address'], $draft['barangay'] ?? '') ?: '—'],
         ['k' => 'Mobile', 'v' => $draft['contact'] ?: '—'],
         ['k' => 'Email', 'v' => $draft['email'] ?: '—'],
         ['k' => 'Sex', 'v' => $draft['sex'] ?: '—'],

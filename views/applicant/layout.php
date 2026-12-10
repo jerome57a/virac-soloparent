@@ -78,15 +78,18 @@
     <nav class="nav-drawer-list" aria-label="Solo Parent Portal" data-i18n-attrs="aria-label">
       <div class="nav-drawer-section-label" data-i18n>Main</div>
 
+      <?php $checkerGate = !empty($navState['checkerGate']); // the Eligibility Checker comes first: no dashboard until it is passed ?>
+      <?php if (!$checkerGate): ?>
       <a href="?section=dashboard" class="nav-drawer-link nav-drawer-link-icon <?= $section === 'dashboard' ? 'active" aria-current="page' : '' ?>">
         <svg class="nav-drawer-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><path d="M9 20v-6h6v6"/></svg>
         <span data-i18n>Dashboard</span>
       </a>
+      <?php endif; ?>
 
       <?php if ($navShow('apply', 'apply')): ?>
       <a href="?section=apply" class="nav-drawer-link nav-drawer-link-icon <?= $section === 'apply' ? 'active" aria-current="page' : '' ?>">
         <svg class="nav-drawer-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>
-        <span data-i18n>Apply for Solo Parent ID</span>
+        <span data-i18n><?= $checkerGate ? 'Eligibility Checker' : 'Apply for Solo Parent ID' ?></span>
       </a>
       <?php endif; ?>
 

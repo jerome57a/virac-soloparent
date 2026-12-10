@@ -97,7 +97,7 @@ try {
 
     $baseDraft = static function (array $user) use ($service, $category): array {
         return array_replace($service->freshDraft($user), [
-            'categoryId' => $category, 'barangay' => 'Fixture barangay', 'address' => 'Fixture address', 'birthdate' => '1990-01-01',
+            'categoryId' => $category, 'barangay' => 'Fixture', 'address' => 'Purok 1, Brgy. Fixture, Virac', 'birthdate' => '1990-01-01',
             'sex' => 'Female', 'civilStatus' => 'Single', 'children' => [['name' => 'Fixture Child', 'birthdate' => '2020-01-01']], 'consent' => true,
             // Steps 1-2 (Eligibility, Valid ID) done: answers given, details typed manually (no ID photo in this test).
             'intro' => 'done', 'eligibility' => ['answers' => ['resident' => 'Yes', 'circ' => "I'm not sure", 'child' => 'Yes'], 'checkId' => 0, 'at' => date('Y-m-d H:i:s'), 'flags' => ['unclear'], 'categoryId' => null, 'stopped' => null],
