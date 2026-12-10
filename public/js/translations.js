@@ -3564,7 +3564,7 @@ Object.assign(window.ViracTranslations, {
     "Eligibility Checker not finished": "Hindi pa tapos ang Eligibility Checker",
     "The Eligibility Checker could not let you continue · open it to see why or change your answers": "Hindi ka pinayagang magpatuloy ng Eligibility Checker · buksan ito para malaman kung bakit o baguhin ang iyong mga sagot",
     "Reading your ID on this phone…": "Binabasa ang iyong ID sa phone na ito…",
-    "The first time, your phone downloads the ID reader (about 7 MB).": "Sa unang pagkakataon, ida-download ng iyong phone ang ID reader (mga 7 MB).",
+    "The first time, your phone downloads the ID reader (about 9 MB).": "Sa unang pagkakataon, ida-download ng iyong phone ang ID reader (mga 9 MB).",
     "Your phone could not read the ID. Try again with a clear photo, or type your details instead.": "Hindi nabasa ng iyong phone ang ID. Subukang muli gamit ang malinaw na larawan, o i-type na lang ang iyong mga detalye.",
     "Finish the Eligibility Checker first.": "Tapusin muna ang Eligibility Checker.",
     "Three quick questions about your situation. Your answer to the second question becomes your Solo Parent category.": "Tatlong maikling tanong tungkol sa iyong sitwasyon. Ang sagot mo sa ikalawang tanong ang magiging Solo Parent category mo.",

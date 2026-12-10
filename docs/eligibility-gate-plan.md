@@ -69,7 +69,7 @@ All decisions are made.
   - Login and registration need no change: they go to the dashboard, which sends the Solo Parent on to the checker.
 - **Form:** shows Step 1–4, with an "Eligibility Checker passed · View" chip that opens the result.
 - **Phone reading:**
-  - Tesseract.js 6.0.1 is bundled in `public/ocr/tesseract` (about 7 MB on first use) and loaded by `public/js/valid-id.js` only when `ValidIdVerificationService::readerAvailable()` is false.
+  - Tesseract.js 6.0.1 is bundled in `public/ocr/tesseract` (about 9 MB on first use) and loaded by `public/js/valid-id.js` only when `ValidIdVerificationService::readerAvailable()` is false.
   - The phone reads the photo four ways (whole page, sparse, dark print, one block) and stops early once the account name, an ID number and a date are read.
   - The server runs the same `evaluate()` on that text (`verifyReadText()`) and marks it `read_on = phone`, which raises the staff flag `id_read_on_phone`.
   - If the phone cannot load the reader, typing the details is allowed at once.

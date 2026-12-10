@@ -158,6 +158,7 @@
         workerPath: absolute(phoneBase + '/worker.min.js'),
         corePath: absolute(phoneBase + '/core'),
         langPath: absolute(phoneBase + '/lang'),
+        gzip: false, // lang/eng.traineddata, not .gz: free hosting (InfinityFree) refuses to store archive files
         logger: function (m) { if (m && typeof m.progress === 'number') { setProgress(part, PARTS, m.status === 'recognizing text' ? m.progress : m.progress * 0.2); } }
       });
     }).then(function (w) {

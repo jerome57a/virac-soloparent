@@ -7,7 +7,7 @@ Loaded only by `public/js/valid-id.js` in that case.
 |------|------|
 | tesseract.min.js, worker.min.js | npm `tesseract.js@6.0.1` (dist) |
 | core/tesseract-core-simd-lstm.wasm.js, core/tesseract-core-lstm.wasm.js | npm `tesseract.js-core@6.0.0` |
-| lang/eng.traineddata.gz | npm `@tesseract.js-data/eng@1.0.0` (4.0.0_best_int) |
+| lang/eng.traineddata | npm `@tesseract.js-data/eng@1.0.0` (4.0.0_best_int), unpacked: free hosting (InfinityFree) refuses to store .gz archive files, so `valid-id.js` loads it with `gzip: false` |
 
 License: Apache 2.0 (LICENSE-tesseract.js.md).
 

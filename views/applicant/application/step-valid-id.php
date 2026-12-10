@@ -149,7 +149,7 @@ $fmt = fn(?string $d) => $d ? date('F j, Y', strtotime($d)) : '—';
       <span data-i18n data-id-checking-text><?= $readerMissing ? 'This can take up to a minute on a phone. Please keep this page open.' : 'This takes a few seconds. Please keep this page open.' ?></span>
       <?php if ($readerMissing): ?>
         <span class="intake-progress" hidden data-phone-progress><span data-phone-progress-bar></span></span>
-        <span class="intake-small" data-i18n data-phone-first-time>The first time, your phone downloads the ID reader (about 7 MB).</span>
+        <span class="intake-small" data-i18n data-phone-first-time>The first time, your phone downloads the ID reader (about 9 MB).</span>
       <?php endif; ?>
     </div>
   <?php endif; ?>
