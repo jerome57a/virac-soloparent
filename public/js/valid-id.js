@@ -15,10 +15,12 @@
   var MAX_BYTES = 4 * 1024 * 1024, MAX_SIDE = 2400;
 
   /* A phone photo is often 5-10 MB, more than the upload limit. Such a photo is made smaller here (at most 2400 px, JPEG),
-     upright as the phone took it, which is still sharp enough to read. On any problem the original file is kept. */
+     upright as the phone took it, which is still sharp enough to read. A picture of another kind (.webp, .avif, .gif, .bmp, or a
+     JPEG named .jfif) is saved as a JPG the same way. On any problem the original file is kept. */
+  function isJpgOrPng(file) { return /\.(jpe?g|png)$/i.test(file.name) && /^image\/(jpeg|png)$/.test(file.type); }
   function shrink(input, file) {
-    if (file.size <= MAX_BYTES || !/^image\/(jpeg|png)$/.test(file.type) || typeof createImageBitmap !== 'function' || typeof DataTransfer === 'undefined') {
-      return Promise.resolve();
+    if ((isJpgOrPng(file) && file.size <= MAX_BYTES) || !/^image\//.test(file.type) || typeof createImageBitmap !== 'function' || typeof DataTransfer === 'undefined') {
+      return Promise.resolve(isJpgOrPng(file) || /\.(jfif|jpe|pjpeg|pjp)$/i.test(file.name));
     }
     return createImageBitmap(file, { imageOrientation: 'from-image' }).then(function (bitmap) {
       var scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
@@ -32,7 +34,8 @@
       var transfer = new DataTransfer();
       transfer.items.add(new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }));
       input.files = transfer.files;
-    }).catch(function () { /* keep the original file */ });
+      return true;
+    }).catch(function () { return isJpgOrPng(file); /* keep the original file */ });
   }
 
   Array.prototype.forEach.call(inputs, function (input) {
@@ -45,9 +48,19 @@
       url = URL.createObjectURL(file);
       if (img) { img.src = url; img.hidden = false; }
       if (empty) { empty.hidden = true; }
-      if (nameLine) { nameLine.textContent = file.name; }
+      if (nameLine) { nameLine.textContent = file.name; nameLine.classList.remove('is-error'); }
       if (submit) { submit.disabled = true; }
-      shrink(input, file).then(function () { if (submit) { submit.disabled = false; } });
+      shrink(input, file).then(function (usable) {
+        if (submit) { submit.disabled = false; }
+        // A picture this browser cannot open (for example an iPhone .heic on a computer): say so now, not after sending.
+        if (usable === false && nameLine) {
+          nameLine.textContent = 'This picture type cannot be used. Save it as JPG or PNG, or take a new photo.';
+          nameLine.classList.add('is-error');
+          if (img) { img.hidden = true; }
+          if (empty) { empty.hidden = false; }
+          input.value = '';
+        }
+      });
     });
   });
 

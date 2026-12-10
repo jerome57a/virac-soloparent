@@ -264,3 +264,6 @@ html[data-theme="dark"] .checker-next-no { background: rgb(255 255 255 / 10%); c
 .checker-notes ul:has(> li:only-child) { padding-left: 0; list-style: none; }
 .intake-checking { background: rgb(15 32 58 / 94%); }
 .intake-checking > span:not(.intake-spinner):not(.intake-progress) { max-width: 32ch; line-height: 1.5; }
+/* The chosen file cannot be used (valid-id.js) */
+.intake-photo-actions .intake-small.is-error { color: #b42318; font-size: 13px; font-weight: 600; }
+html[data-theme="dark"] .intake-photo-actions .intake-small.is-error { color: #ffb4ab; }

@@ -266,21 +266,40 @@ final class ValidIdVerificationService
             $sex = $m[1] === 'M' ? 'Male' : 'Female';
         }
 
+        // The address: the rest of the label's line and the lines after it (a card prints it on up to three lines, e.g.
+        // "PUROK 1, BRGY. CONCEPCION," / "VIRAC, CATANDUANES"), up to the next printed label. Blank lines are skipped.
         $address = null;
+        $nextLabel = '/LICENSE|EXPIRATION|AGENCY|DIGITAL ID|SIGNATURE|LAGDA|BLOOD|WEIGHT|HEIGHT|NATIONALITY|DATE OF|PETSA|SEX\b|KASARIAN|CONDITIONS|RESTRICTION|EYES|COLOR/';
         foreach ($lines as $i => $line) {
-            if (preg_match('/ADDRESS|TIRAHAN/', $line)) {
-                $after = trim(preg_replace('/^.*?(ADDRESS|TIRAHAN)[^A-Z0-9]*/', '', $line));
-                $candidate = strlen($after) >= 8 ? $after : trim(($lines[$i + 1] ?? '') . (isset($lines[$i + 2]) && strlen($lines[$i + 1] ?? '') < 30 ? ', ' . $lines[$i + 2] : ''));
-                $candidate = trim(preg_replace('/\s+/', ' ', preg_replace('/[^A-Z0-9Ñ .,\-#\/]/u', ' ', $candidate)), ' ,.');
-                if (strlen($candidate) >= 8) {
-                    $address = $candidate;
+            if (!preg_match('/ADDRESS|TIRAHAN/', $line)) {
+                continue;
+            }
+            $parts = [];
+            $after = trim(preg_replace('/^.*(ADDRESS|TIRAHAN)[^A-Z0-9]*/', '', $line)); // after the last label word ("TIRAHAN/ADDRESS")
+            if (strlen($after) >= 3) {
+                $parts[] = $after;
+            }
+            for ($j = $i + 1; $j < count($lines) && count($parts) < 3; $j++) {
+                $next = trim($lines[$j]);
+                if ($next === '') {
+                    continue;
+                }
+                if (preg_match($nextLabel, $next) || strlen(preg_replace('/[^A-Z0-9]/', '', $next)) < 3) {
                     break;
                 }
+                $parts[] = $next;
+            }
+            $candidate = implode(', ', $parts);
+            $candidate = preg_replace('/[^A-Z0-9Ñ .,\-#\/]/u', ' ', $candidate);
+            $candidate = trim(preg_replace(['/\s+/', '/\s*,[\s,]*/'], [' ', ', '], $candidate), ' ,.');
+            if (strlen($candidate) >= 8) {
+                $address = $candidate;
+                break;
             }
         }
         $barangay = null;
-        if ($address !== null && preg_match('/\b(?:BRGY|BARANGAY|BGY)\.?\s+([A-Z][A-Z .\-]{2,40}?)(?:,|$)/', $address, $m)) {
-            $barangay = ucwords(strtolower(trim($m[1])));
+        if ($address !== null && preg_match('/\b(?:BRGY|BARANGAY|BGY)\.?\s+([A-Z0-9][A-Z0-9 .\-]{0,40}?)(?:,|$)/', $address, $m)) {
+            $barangay = ucwords(strtolower(trim($m[1], ' .-')));
         }
         $virac = $address !== null ? str_contains(AutoVerificationService::normalizeText($address), 'VIRAC') : str_contains($norm, ' VIRAC ');
 

@@ -21,6 +21,8 @@ class DocumentValidationService
     public const IMAGE_EXTS = ['jpg', 'jpeg', 'png'];
     public const IMAGE_MIMES = ['image/jpeg', 'image/png'];
     public const IMAGE_ONLY_LABEL = 'an image file (JPG, JPEG or PNG only). PDF and other document files are not accepted';
+    /** File name endings that are JPEG too (checked as JPEG, stored as .jpg). */
+    private const JPEG_ALIASES = ['jfif' => 'jpg', 'jpe' => 'jpg', 'pjpeg' => 'jpg', 'pjp' => 'jpg'];
 
     private PDO $pdo;
 
@@ -53,6 +55,9 @@ class DocumentValidationService
 
         $originalName = $this->cleanFileName($file['name']);
         $ext = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
+        // Other names for a JPEG: Windows saves pictures from a browser or Messenger as .jfif. The content check below still
+        // requires a real JPEG; the file is stored as .jpg.
+        $ext = self::JPEG_ALIASES[$ext] ?? $ext;
         if (!isset(self::EXT_MIME[$ext]) || !in_array($ext, $rules['exts'], true)) {
             return $fail('File must be ' . $rules['label'] . '.');
         }

@@ -3520,6 +3520,7 @@ Object.assign(window.ViracTranslations, {
     "Kept from your Solo Parent ID and cannot be changed in a renewal. If it has changed, tell MSWDO at your interview.": "Kinuha mula sa iyong Solo Parent ID at hindi mababago sa renewal. Kung nagbago ito, sabihin sa MSWDO sa iyong interview.",
     "Check your eligibility": "Suriin ang iyong pagiging kwalipikado",
     "Eligibility Checker": "Eligibility Checker",
+    "This picture type cannot be used. Save it as JPG or PNG, or take a new photo.": "Hindi magagamit ang ganitong uri ng larawan. I-save ito bilang JPG o PNG, o kumuha ng bagong litrato.",
     "Your account has been created. Start with the Eligibility Checker below to see if you can apply.": "Nagawa na ang iyong account. Magsimula sa Eligibility Checker sa ibaba para malaman kung makakapag-apply ka.",
     "Check that you can apply. The application form opens when you pass.": "Alamin kung makakapag-apply ka. Bubukas ang application form kapag pumasa ka.",
     "Questions": "Mga Tanong",

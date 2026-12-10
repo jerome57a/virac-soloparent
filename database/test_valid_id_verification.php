@@ -122,6 +122,24 @@ foreach (['Purok 1, Brgy. Concepcion, Virac' => 'Concepcion', 'purok 3 barangay 
 $check(ApplicationIntakeService::canTypeManually(['validId' => ['tries' => 3, 'status' => 'not_verified']]) && !ApplicationIntakeService::canTypeManually(['validId' => ['tries' => 2, 'status' => 'not_verified']]), 'manual typing only after 3 failed tries');
 $check(!ApplicationIntakeService::canTypeManually(['validId' => ['tries' => 5, 'status' => 'stopped']]), 'a stopped ID never allows manual typing');
 
+// ---- The address over several lines (the card wraps it) ----
+$twoLines = str_replace("PUROK 1, BRGY. CONCEPCION, VIRAC, CATANDUANES
+", "PUROK 1, BRGY. CONCEPCION,
+
+VIRAC, CATANDUANES
+", $philsys);
+$f = ValidIdVerificationService::parse('philsys', $twoLines, $today);
+$check($f['virac'] && $f['barangay'] === 'Concepcion' && $f['address'] === 'Purok 1, Brgy. Concepcion, Virac, Catanduanes', 'a Virac address wrapped over two lines is read whole (not flagged outside Virac): ' . json_encode([$f['address'], $f['barangay'], $f['virac']]));
+$caloocan = str_replace("PUROK 1, BRGY. CONCEPCION, VIRAC, CATANDUANES
+", "25 GEN MALVAR EXT SAYOTE ALLEY BAGONG BARRIO,
+BARANGAY 133, CITY OF CALOOCAN, NCR, THIRD
+DISTRICT, PHILIPPINES, 1403
+", $philsys);
+$f = ValidIdVerificationService::parse('philsys', $caloocan, $today);
+$check(!$f['virac'] && $f['barangay'] === '133' && str_contains((string) $f['address'], 'City Of Caloocan'), 'a three-line address outside Virac, numbered barangay: ' . json_encode([$f['address'], $f['barangay']]));
+$f = ValidIdVerificationService::parse('drivers', $drivers, $today);
+$check($f['address'] === 'Purok 2, Brgy. San Isidro, Virac, Catanduanes' && $f['virac'], 'license: the address stops at the next label (License No.): ' . json_encode($f['address']));
+
 // ---- Eligibility Checker gate and stages (docs/eligibility-gate-plan.md) ----
 $fresh = ApplicationIntakeService::freshFields();
 $check(ApplicationIntakeService::gateOpen([], null) && ApplicationIntakeService::gateOpen([], $fresh), 'no application and no draft: the checker comes first');

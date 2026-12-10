@@ -115,7 +115,7 @@ $fmt = fn(?string $d) => $d ? date('F j, Y', strtotime($d)) : '—';
           </label>
           <label class="btn-outline intake-photo-btn">
             <?= $icon['upload'] ?><span data-i18n>Upload a photo</span>
-            <input type="file" name="valid_id_upload" accept=".jpg,.jpeg,.png,image/jpeg,image/png" class="intake-file" data-id-file>
+            <input type="file" name="valid_id_upload" accept=".jpg,.jpeg,.jfif,.png,.webp,image/jpeg,image/png,image/webp" class="intake-file" data-id-file>
           </label>
           <span class="intake-small" data-id-file-name data-i18n>JPG or PNG.</span>
         </div>
