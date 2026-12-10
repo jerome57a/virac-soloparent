@@ -140,6 +140,12 @@ $check(!$f['virac'] && $f['barangay'] === '133' && str_contains((string) $f['add
 $f = ValidIdVerificationService::parse('drivers', $drivers, $today);
 $check($f['address'] === 'Purok 2, Brgy. San Isidro, Virac, Catanduanes' && $f['virac'], 'license: the address stops at the next label (License No.): ' . json_encode($f['address']));
 
+// Stray text after a one-line address (the PHL logo, the digital ID number, the next reading's heading) is not address.
+foreach (["PHL\nZ8L\n", "AVG671\n", "\nREPUBLIKA NG PILIPINAS\nPAMBANSANG PAGKAKAKILANLAN\n", "REPUBLIC OF THE PHILIPPINES\n"] as $junk) {
+    $f = ValidIdVerificationService::parse('philsys', $philsys . $junk, $today);
+    $check($f['address'] === 'Purok 1, Brgy. Concepcion, Virac, Catanduanes', 'stray text after the address is left out: ' . json_encode($f['address']));
+}
+
 // ---- Eligibility Checker gate and stages (docs/eligibility-gate-plan.md) ----
 $fresh = ApplicationIntakeService::freshFields();
 $check(ApplicationIntakeService::gateOpen([], null) && ApplicationIntakeService::gateOpen([], $fresh), 'no application and no draft: the checker comes first');

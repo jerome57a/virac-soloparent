@@ -269,7 +269,9 @@ final class ValidIdVerificationService
         // The address: the rest of the label's line and the lines after it (a card prints it on up to three lines, e.g.
         // "PUROK 1, BRGY. CONCEPCION," / "VIRAC, CATANDUANES"), up to the next printed label. Blank lines are skipped.
         $address = null;
-        $nextLabel = '/LICENSE|EXPIRATION|AGENCY|DIGITAL ID|SIGNATURE|LAGDA|BLOOD|WEIGHT|HEIGHT|NATIONALITY|DATE OF|PETSA|SEX\b|KASARIAN|CONDITIONS|RESTRICTION|EYES|COLOR/';
+        // Stops: the next label, or the card's own heading (several readings of the card are joined one after another).
+        $nextLabel = '/LICENSE|EXPIRATION|AGENCY|DIGITAL ID|SIGNATURE|LAGDA|BLOOD|WEIGHT|HEIGHT|NATIONALITY|DATE OF|PETSA|SEX\b|KASARIAN|CONDITIONS|RESTRICTION|EYES|COLOR'
+            . '|REPUBLI|PAMBANSANG|IDENTIFICATION|NATIONAL ID|TRANSPORTATION|DEPARTMENT|APELYIDO|LAST NAME|PANGALAN|GIVEN NAME/';
         foreach ($lines as $i => $line) {
             if (!preg_match('/ADDRESS|TIRAHAN/', $line)) {
                 continue;
@@ -284,7 +286,8 @@ final class ValidIdVerificationService
                 if ($next === '') {
                     continue;
                 }
-                if (preg_match($nextLabel, $next) || strlen(preg_replace('/[^A-Z0-9]/', '', $next)) < 3) {
+                // An address line has words: stray marks, the "PHL" logo or the digital ID number ("AVG671") are not one.
+                if (preg_match($nextLabel, $next) || strlen(preg_replace('/[^A-Z]/', '', $next)) < 5 || !preg_match('/[A-Z0-9][ ,]+[A-Z0-9]/', $next)) {
                     break;
                 }
                 $parts[] = $next;

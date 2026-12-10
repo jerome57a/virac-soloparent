@@ -222,7 +222,7 @@ class AuthController extends Controller
         audit_log($this->pdo, $newUserId, $form['fullName'], 'applicant', 'Registration', 'user', $newUserId,
             $numberVerified ? 'New Solo Parent account (mobile number confirmed by SMS code)' : 'New Solo Parent account');
         create_notification($this->pdo, $newUserId, 'registration', 'Welcome to e-SoloParentID! Your account has been created.');
-        flash('Your account has been created. Start with the Eligibility Checker below to see if you can apply.');
+        flash('Your account has been created. Start with the Eligibility Checker to see if you can apply.');
         $this->redirectTo(take_applicant_return_path());
         return '';
     }
