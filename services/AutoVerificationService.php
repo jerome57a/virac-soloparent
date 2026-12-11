@@ -382,10 +382,11 @@ class AutoVerificationService
     public static function ocrBinary(): ?string
     {
         $configured = getenv('TESSERACT_PATH');
+        // The Windows install folders only on Windows: on Linux hosting (open_basedir) is_file() on a C:\ path only writes a warning.
         $candidates = array_filter([
             $configured !== false ? $configured : null,
-            'C:\\Program Files\\Tesseract-OCR\\tesseract.exe',
-            'C:\\Program Files (x86)\\Tesseract-OCR\\tesseract.exe',
+            PHP_OS_FAMILY === 'Windows' ? 'C:\\Program Files\\Tesseract-OCR\\tesseract.exe' : null,
+            PHP_OS_FAMILY === 'Windows' ? 'C:\\Program Files (x86)\\Tesseract-OCR\\tesseract.exe' : null,
         ]);
         foreach ($candidates as $path) {
             if (is_file($path)) {

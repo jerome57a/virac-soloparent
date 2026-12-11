@@ -335,8 +335,7 @@ html[data-theme="dark"] .intake-pill.is-yes { background: rgb(28 122 63 / 30%); 
 html[data-theme="dark"] .intake-pill.is-no { background: rgb(138 109 26 / 30%); color: #f6e3a8; }
 html[data-theme="dark"] .intake-onfile-head b { color: #cfe0fa; }
 .intake-staff .intake-staff-grid.is-single { grid-template-columns: minmax(0, 1fr); }
-/* Renewal: the error goes away once both are answered; on the staff card numbers never break across lines */
-.renewal-confirm:not(:has(.renewal-confirm-q:not(:has(input:checked)))) .renewal-confirm-error { display: none; }
+/* Renewal staff card: numbers never break across lines (the error hides by class: .is-complete, set by the page script) */
 .intake-onfile .intake-read { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
 .intake-onfile .ref-no, .intake-onfile-head a { white-space: nowrap; }
 /* The same rules by class (set by the script on the renewal page) for browsers without :has() */
