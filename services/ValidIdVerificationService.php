@@ -510,6 +510,37 @@ final class ValidIdVerificationService
     }
 
     /** The saved eligibility answers and valid ID result of one application, decoded, or null. */
+    /**
+     * For a renewal: the valid ID record of the original new application it goes back to (a renewal can renew a renewal), with that
+     * application's id, reference_no and submitted_at; null when there is none (older records, walk-in encodings, step switched off).
+     */
+    public function originalForRenewal(int $applicationId): ?array
+    {
+        if ($this->pdo === null) {
+            return null;
+        }
+        $find = $this->pdo->prepare('SELECT id, type, renewal_of_id, reference_no, submitted_at FROM applications WHERE id = ?');
+        $app = null;
+        $id = $applicationId;
+        for ($step = 0; $step < 10 && $id; $step++) {   // a limit, in case of a broken chain
+            $find->execute([$id]);
+            $app = $find->fetch() ?: null;
+            if (!$app || $app['type'] !== 'renewal') {
+                break;
+            }
+            $id = (int) ($app['renewal_of_id'] ?? 0);
+            $app = null;
+        }
+        if (!$app || (int) $app['id'] === $applicationId) {
+            return null;
+        }
+        $intake = $this->forApplication((int) $app['id']);
+        if (!$intake || $intake['id_status'] === null) {
+            return null;
+        }
+        return $intake + ['origin_id' => (int) $app['id'], 'origin_reference' => (string) $app['reference_no'], 'origin_submitted_at' => $app['submitted_at']];
+    }
+
     public function forApplication(int $applicationId): ?array
     {
         if ($this->pdo === null) {

@@ -267,3 +267,84 @@ html[data-theme="dark"] .checker-next-no { background: rgb(255 255 255 / 10%); c
 /* The chosen file cannot be used (valid-id.js) */
 .intake-photo-actions .intake-small.is-error { color: #b42318; font-size: 13px; font-weight: 600; }
 html[data-theme="dark"] .intake-photo-actions .intake-small.is-error { color: #ffb4ab; }
+
+/* ---- Renewal: "Confirm your situation" (views/applicant/renewal/confirmation.php) ---- */
+.renewal-confirm { display: flex; flex-direction: column; gap: 12px; }
+.renewal-confirm-head { display: flex; align-items: flex-start; gap: 12px; }
+.renewal-confirm-icon { display: flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; border-radius: 10px; background: #edf3fa; color: var(--navy); }
+.renewal-confirm-error { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 10px; background: #fdeeee; color: #7a1d16; font-size: 13px; font-weight: 600; }
+.renewal-confirm-error svg { flex: none; }
+.renewal-confirm-q { padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: #f8fafd; transition: border-color .15s; }
+.renewal-confirm-row { display: flex; align-items: center; gap: 12px; }
+.renewal-confirm-text { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.renewal-confirm-title { font-size: 15px; font-weight: 700; line-height: 1.45; color: var(--ink); }
+.renewal-confirm-text small { font-size: 12px; line-height: 1.5; color: var(--muted); }
+.renewal-confirm-text small b { font-weight: 600; color: var(--ink); }
+.renewal-choices { display: flex; gap: 8px; flex: none; }
+.renewal-choice { position: relative; margin: 0; cursor: pointer; }
+.renewal-choice input { position: absolute; opacity: 0; pointer-events: none; }
+.renewal-choice > span { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 96px; min-height: 44px; padding: 0 14px; border: 1.5px solid var(--border); border-radius: 10px; background: #fff; color: var(--ink); font-size: 14px; transition: border-color .15s, background-color .15s; }
+.renewal-choice > span svg { opacity: .35; }
+.renewal-choice:hover > span { border-color: #8ea7c6; }
+.renewal-choice input:focus-visible + span { outline: 2px solid var(--navy); outline-offset: 2px; }
+.renewal-choice.is-yes input:checked + span { border-color: #1c7a3f; background: #ecf8f0; color: #14602f; }
+.renewal-choice.is-no input:checked + span { border-color: #c58a00; background: #fdf6e3; color: #5c4710; }
+.renewal-choice input:checked + span svg { opacity: 1; }
+.renewal-confirm-q:has(input[value="No"]:checked) { border-color: #efd999; }
+.renewal-confirm-q:has(input[value="Yes"]:checked) { border-color: #b6e2c4; }
+.renewal-confirm-note { display: none; align-items: center; gap: 8px; margin: 10px 0 0 40px; font-size: 13px; line-height: 1.5; color: #5c4710; }
+.renewal-confirm-note svg { flex: none; }
+.renewal-confirm-q:has(input[value="No"]:checked) .renewal-confirm-note { display: flex; }
+.renewal-confirm.has-error .renewal-confirm-q:not(:has(input:checked)) { border-color: #b42318; box-shadow: inset 3px 0 0 #b42318; }
+@media (max-width: 575px) {
+  .renewal-confirm-q { padding: 12px; }
+  .renewal-confirm-row { flex-wrap: wrap; align-items: flex-start; }
+  .renewal-confirm-text { flex-basis: calc(100% - 40px); }
+  .renewal-choices { width: 100%; padding-left: 40px; }
+  .renewal-choice { flex: 1; }
+  .renewal-choice > span { width: 100%; min-width: 0; }
+  .renewal-confirm-note { margin-left: 40px; }
+}
+
+/* Staff card, renewal: the answers as Yes/No badges, and the valid ID on file in its own box */
+.intake-staff-sub { margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.intake-confirm-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.intake-confirm-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: #f8fafd; font-size: 14px; color: var(--ink); }
+.intake-pill { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 3px 10px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+.intake-pill.is-yes { background: #dcf3e2; color: #1c7a3f; }
+.intake-pill.is-no { background: #fdf1d6; color: #7a5f12; }
+.intake-onfile { margin-top: 14px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; }
+.intake-onfile-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.intake-onfile-head b { font-size: 14px; color: var(--navy); }
+.intake-onfile-head a, .intake-onfile-head span { font-size: 12px; }
+.intake-onfile .intake-read { padding: 0; border: 0; background: transparent; }
+.intake-onfile-empty { display: flex; align-items: flex-start; gap: 8px; margin-top: 14px; padding: 12px 14px; border: 1px dashed var(--border); border-radius: 12px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.intake-onfile-empty svg { flex: none; margin-top: 2px; }
+
+html[data-theme="dark"] .renewal-confirm-icon { background: rgb(110 150 210 / 18%); color: #cfe0fa; }
+html[data-theme="dark"] .renewal-confirm-q, html[data-theme="dark"] .intake-confirm-list li { background: rgb(255 255 255 / 4%); }
+html[data-theme="dark"] .renewal-confirm-title, html[data-theme="dark"] .renewal-confirm-text small b { color: #e6edf7; }
+html[data-theme="dark"] .renewal-choice > span { background: transparent; color: #e6edf7; }
+html[data-theme="dark"] .renewal-choice.is-yes input:checked + span { background: rgb(28 122 63 / 25%); border-color: #5fbf85; color: #bff0cf; }
+html[data-theme="dark"] .renewal-choice.is-no input:checked + span { background: rgb(138 109 26 / 28%); border-color: #d9b44a; color: #f6e3a8; }
+html[data-theme="dark"] .renewal-confirm-q:has(input[value="No"]:checked) { border-color: rgb(239 217 153 / 40%); }
+html[data-theme="dark"] .renewal-confirm-q:has(input[value="Yes"]:checked) { border-color: rgb(120 200 150 / 40%); }
+html[data-theme="dark"] .renewal-confirm-note { color: #f6e3a8; }
+html[data-theme="dark"] .renewal-confirm-error { background: rgb(180 35 24 / 22%); color: #ffd2cc; }
+html[data-theme="dark"] .intake-pill.is-yes { background: rgb(28 122 63 / 30%); color: #bff0cf; }
+html[data-theme="dark"] .intake-pill.is-no { background: rgb(138 109 26 / 30%); color: #f6e3a8; }
+html[data-theme="dark"] .intake-onfile-head b { color: #cfe0fa; }
+.intake-staff .intake-staff-grid.is-single { grid-template-columns: minmax(0, 1fr); }
+/* Renewal: the error goes away once both are answered; on the staff card numbers never break across lines */
+.renewal-confirm:not(:has(.renewal-confirm-q:not(:has(input:checked)))) .renewal-confirm-error { display: none; }
+.intake-onfile .intake-read { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.intake-onfile .ref-no, .intake-onfile-head a { white-space: nowrap; }
+/* The same rules by class (set by the script on the renewal page) for browsers without :has() */
+.renewal-confirm-q.is-no { border-color: #efd999; }
+.renewal-confirm-q.is-yes { border-color: #b6e2c4; }
+.renewal-confirm-q.is-no .renewal-confirm-note { display: flex; }
+.renewal-confirm.is-complete .renewal-confirm-error { display: none; }
+.renewal-confirm.has-error .renewal-confirm-q:not(.is-answered) { border-color: #b42318; box-shadow: inset 3px 0 0 #b42318; }
+.renewal-confirm.has-error .renewal-confirm-q.is-answered { box-shadow: none; }
+html[data-theme="dark"] .renewal-confirm-q.is-no { border-color: rgb(239 217 153 / 40%); }
+html[data-theme="dark"] .renewal-confirm-q.is-yes { border-color: rgb(120 200 150 / 40%); }

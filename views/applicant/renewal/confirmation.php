@@ -13,6 +13,7 @@ $fmt = fn(?string $d) => $d ? format_date_long($d) : '—';
 ?>
 <?php require_once APP_ROOT . '/includes/icons.php'; ?>
 <link rel="stylesheet" href="<?= public_asset('css/children.css') ?>">
+<link rel="stylesheet" href="<?= public_asset('css/intake.css') ?>">
 <?php if (!$renewalSource): ?>
   <div class="info-box" data-i18n>You need a released ID before renewing. <a href="?section=application" data-i18n>View My Application</a>.</div>
 <?php else: $w = $renewalWindow; $today = date('Y-m-d'); ?>
@@ -80,8 +81,64 @@ $fmt = fn(?string $d) => $d ? format_date_long($d) : '—';
         <div class="small text-muted" data-i18n>Kept from your Solo Parent ID and cannot be changed in a renewal. If it has changed, tell MSWDO at your interview.</div>
       </section>
 
+      <?php // "Confirm your situation" (RenewalService::CONFIRMATIONS): a "No" never blocks; it is flagged for MSWDO. ?>
+      <section class="review-card renewal-confirm<?= !empty($errors['confirm']) ? ' has-error' : '' ?>" id="renewal-confirm" aria-labelledby="renewal-confirm-title">
+        <div class="renewal-confirm-head">
+          <span class="renewal-confirm-icon" aria-hidden="true"><?= ui_icon('clipboard-check', 20) ?></span>
+          <div>
+            <h2 class="font-heading" id="renewal-confirm-title" style="font-size:19px;margin:0" data-i18n>3. Confirm your situation</h2>
+            <p class="small mb-0" style="color:var(--muted)" data-i18n>Answer both. A "No" does not stop your renewal: MSWDO checks it with you at your interview.</p>
+          </div>
+        </div>
+        <?php if (!empty($errors['confirm'])): ?>
+          <p class="renewal-confirm-error" role="alert"><?= ui_icon('triangle-alert', 16) ?><span data-i18n><?= e($errors['confirm']) ?></span></p>
+        <?php endif; ?>
+        <?php $n = 0; foreach ([
+            'stillVirac' => ['Do you still live in Virac, Catanduanes?', null],
+            'sameSituation' => ['Is your situation still the same as on your Solo Parent ID?', $renewalSource['category_name']],
+        ] as $key => [$question, $category]): $n++; ?>
+          <div class="renewal-confirm-q" role="radiogroup" aria-labelledby="renewal-q-<?= $key ?>">
+            <div class="renewal-confirm-row">
+              <span class="intake-q-no" aria-hidden="true"><?= $n ?></span>
+              <div class="renewal-confirm-text" id="renewal-q-<?= $key ?>">
+                <span class="renewal-confirm-title" data-i18n><?= e($question) ?></span>
+                <?php if ($category): ?><small><span data-i18n>Category on your ID:</span> <b data-i18n><?= e($category) ?></b></small><?php endif; ?>
+              </div>
+              <div class="renewal-choices">
+                <?php foreach (['Yes' => 'circle-check', 'No' => 'info'] as $choice => $icon): ?>
+                  <label class="renewal-choice is-<?= strtolower($choice) ?>">
+                    <input type="radio" name="<?= $key ?>" value="<?= $choice ?>" <?= ($draft[$key] ?? '') === $choice ? 'checked' : '' ?> required>
+                    <span><?= ui_icon($icon, 16) ?><b data-i18n><?= $choice ?></b></span>
+                  </label>
+                <?php endforeach; ?>
+              </div>
+            </div>
+            <p class="renewal-confirm-note"><?= ui_icon('info', 16) ?><span data-i18n>MSWDO will check this at your interview.</span></p>
+          </div>
+        <?php endforeach; ?>
+        <script>
+          // The same as the CSS :has() rules, for browsers without :has (older Android Chrome): mark answered questions and a "No".
+          (() => {
+            const box = document.getElementById('renewal-confirm');
+            const sync = () => {
+              let open = 0;
+              box.querySelectorAll('.renewal-confirm-q').forEach(q => {
+                const picked = q.querySelector('input:checked');
+                q.classList.toggle('is-answered', !!picked);
+                q.classList.toggle('is-no', !!picked && picked.value === 'No');
+                q.classList.toggle('is-yes', !!picked && picked.value === 'Yes');
+                if (!picked) open++;
+              });
+              box.classList.toggle('is-complete', open === 0);
+            };
+            box.addEventListener('change', sync);
+            sync();
+          })();
+        </script>
+      </section>
+
       <section class="review-card d-flex flex-column gap-2">
-        <h2 class="font-heading" style="font-size:19px;margin:0" data-i18n>3. Your children</h2>
+        <h2 class="font-heading" style="font-size:19px;margin:0" data-i18n>4. Your children</h2>
         <p class="small mb-1" style="color:var(--muted)" data-i18n>List the children living with you and depending on you, who are unmarried and unemployed. A child qualifies when <b>22 years old or younger</b>. At least one child must qualify.</p>
         <div data-child-rules data-on-date="<?= e($childOnDate) ?>" data-max="<?= (int) SoloParentChildRules::MAX_AGE ?>" data-no-pwd>
           <div id="renewal-children" class="d-flex flex-column gap-2">
@@ -105,7 +162,7 @@ $fmt = fn(?string $d) => $d ? format_date_long($d) : '—';
       </section>
 
       <section class="review-card d-flex flex-column gap-2">
-        <h2 class="font-heading" style="font-size:19px;margin:0" data-i18n>4. Documents</h2>
+        <h2 class="font-heading" style="font-size:19px;margin:0" data-i18n>5. Documents</h2>
         <?php if ($renewalPlan['retained']): ?>
           <div class="small fw-semibold" style="color:var(--ink)" data-i18n>Kept from your current ID (no need to upload again)</div>
           <?php foreach ($renewalPlan['retained'] as $item): ?>
@@ -127,7 +184,7 @@ $fmt = fn(?string $d) => $d ? format_date_long($d) : '—';
       </section>
 
       <section class="review-card d-flex flex-column gap-2">
-        <h2 class="font-heading" style="font-size:19px;margin:0" data-i18n>5. What happens next</h2>
+        <h2 class="font-heading" style="font-size:19px;margin:0" data-i18n>6. What happens next</h2>
         <ol class="small mb-0" style="color:var(--ink);padding-left:18px">
           <li data-i18n>MSWDO staff check your documents.</li>
           <li data-i18n><b>You have an interview</b> at the MSWDO office, so MSWDO can confirm you still qualify as a Solo Parent. MSWDO sets the date and time; you can choose another day in your account.</li>

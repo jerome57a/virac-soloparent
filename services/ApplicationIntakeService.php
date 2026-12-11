@@ -306,6 +306,9 @@ final class ApplicationIntakeService
         'address_outside_virac' => 'Address on the ID is outside Virac',
         'id_not_verified' => 'Valid ID not verified by the system (details typed manually)',
         'id_read_on_phone' => 'Valid ID read on the Solo Parent\'s phone: compare the photo with the details',
+        // Renewal "Confirm your situation" (RenewalService::CONFIRMATIONS)
+        'renewal_not_resident' => 'Renewal: answered no longer living in Virac',
+        'renewal_situation_changed' => 'Renewal: answered situation changed (category may need updating)',
     ];
 
     // ---- Submission ----

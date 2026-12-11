@@ -29,6 +29,11 @@ class RenewalService
     public const LOCKED_FIELDS = ['fullName', 'birthdate', 'sex', 'categoryId', 'civilStatus'];
     /** The renewal has no child-with-a-disability option, so only a child within the age limit qualifies. */
     public const NONE_QUALIFIES = 'No child qualifies, so the ID cannot be renewed. Add a child who is 22 or younger.';
+    /**
+     * "Confirm your situation" (docs/renewal-checks-plan.md): draft key => staff flag raised by a "No". A "No" never blocks the
+     * renewal; MSWDO checks it at the interview.
+     */
+    public const CONFIRMATIONS = ['stillVirac' => 'renewal_not_resident', 'sameSituation' => 'renewal_situation_changed'];
 
     private PDO $pdo;
     private Application $applications;
@@ -120,6 +125,8 @@ class RenewalService
             'documents' => [],
             'docErrors' => [],
             'consent' => false,
+            'stillVirac' => '',
+            'sameSituation' => '',
         ] + EmergencyContactService::draftFields($source);
     }
 
@@ -182,6 +189,11 @@ class RenewalService
         foreach (['barangay','address','email'] as $key) {
             if (isset($post[$key])) {
                 $draft[$key] = is_string($post[$key]) ? mb_substr(trim($post[$key]),0,500) : '';
+            }
+        }
+        foreach (array_keys(self::CONFIRMATIONS) as $key) {
+            if (in_array($post[$key] ?? null, ['Yes', 'No'], true)) {
+                $draft[$key] = $post[$key];
             }
         }
         // Civil status is not taken from the form: it stays as on the ID being renewed (lock()).
@@ -295,6 +307,11 @@ class RenewalService
         if ($missing) {
             $errors['documents'] = 'Upload a file for each required renewal document. Still needed: ' . implode(', ', $missing) . '.';
         }
+        foreach (array_keys(self::CONFIRMATIONS) as $key) {
+            if (!in_array($draft[$key] ?? '', ['Yes', 'No'], true)) {
+                $errors['confirm'] = 'Answer both questions under "Confirm your situation".';
+            }
+        }
         if (empty($draft['consent'])) {
             $errors['consent'] = 'Confirm the renewal declaration before submitting.';
         }
@@ -362,6 +379,8 @@ class RenewalService
             'email' => $draft['email'], 'civil_status' => $draft['civilStatus'],
         ] + EmergencyContactService::applicationFields($draft);
         $documents = [];
+        // CREATE TABLE ends any open transaction in MySQL, so the table for the confirmations is made before the transaction starts.
+        ValidIdVerificationService::ensureTable($this->pdo);
 
         $this->pdo->beginTransaction();
         try {
@@ -392,6 +411,11 @@ class RenewalService
             (new RenewalRequirement($this->pdo))->snapshot($applicationId,$plan,array_fill_keys(array_keys($documents),true));
             $this->applicationService->storeDraftDocuments($applicationId, $documents, $user);
             $this->applications->addHistory($applicationId, 'Pending Review', 'Renewal of ' . $source['reference_no'] . ' submitted online. An interview will confirm the Solo Parent still qualifies (RA 11861).', $user['full_name'], (int) $user['id']);
+            // "Confirm your situation": the answers and the flags staff see on the renewal (no ID fields: the ID on file is the original's).
+            $this->pdo->prepare('INSERT INTO application_intake (application_id, user_id, eligibility_json, flags_json) VALUES (?, ?, ?, ?)')
+                ->execute([$applicationId, (int) $user['id'],
+                    json_encode(['kind' => 'renewal', 'answers' => ['stillVirac' => $draft['stillVirac'], 'sameSituation' => $draft['sameSituation']], 'at' => date('Y-m-d H:i:s')]),
+                    json_encode(self::confirmationFlags($draft))]);
             $this->pdo->commit();
         } catch (Throwable $e) {
             $this->pdo->rollBack();
@@ -549,6 +573,18 @@ class RenewalService
         return (new DateTimeImmutable('now', new DateTimeZone('Asia/Manila')))->format('Y-m-d');
     }
     /** Puts the locked identity fields back to the previous record's values. */
+    /** The staff flags raised by the "Confirm your situation" answers: one for each "No". */
+    public static function confirmationFlags(array $draft): array
+    {
+        $flags = [];
+        foreach (self::CONFIRMATIONS as $key => $flag) {
+            if (($draft[$key] ?? '') === 'No') {
+                $flags[] = $flag;
+            }
+        }
+        return $flags;
+    }
+
     private function lock(array $draft, array $source): array
     {
         $draft['fullName'] = $source['full_name'];
